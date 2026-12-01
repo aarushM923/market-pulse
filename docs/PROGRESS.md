@@ -2,7 +2,17 @@
 
 Running log: what is done, what is next, open questions. Newest first.
 
-## 2026-12-01: code complete for all phases; waiting on gates H1, H2 and a GitHub repo
+## 2026-12-01 (later): pushed to GitHub, CI green
+
+- Public repo: https://github.com/aarushM923/market-pulse
+- CI run 46749172657 passed all three jobs: backend (ruff, mypy, 98 tests plus the Postgres
+  end-to-end test, coverage gate), frontend (type check, lint, build), and a gitleaks scan of
+  all 14 commits with no leaks found. Phase 0 acceptance is met.
+- CI fixes: the gitleaks GitHub Action cannot scan a repo's very first push (it asks git for
+  the parent of the first commit), so CI runs the gitleaks binary directly; and
+  `.secrets.baseline` (hashes of accepted false positives) is allowlisted for gitleaks.
+
+## 2026-12-01: code complete for all phases; waiting on gates H1 and H2
 
 ### Done
 - **Phase 0 scaffold:** repo layout, Makefile (`setup`, `dev`, `update`, `test`, `lint`),
@@ -69,9 +79,8 @@ Running log: what is done, what is next, open questions. Newest first.
 because the unscheduled March 15 meeting replaced March 17-18.
 
 ### Waiting on manual steps
-1. **GitHub repo** to push to (nothing has been pushed; commits are local).
-2. **H1:** `FRED_API_KEY` and one LLM key in `.env`.
-3. **H2:** Docker Desktop (Docker and Homebrew are both missing on this Mac).
+1. **H1:** `FRED_API_KEY` and one LLM key in `.env`.
+2. **H2:** Docker Desktop (Docker and Homebrew are both missing on this Mac).
 4. Later: **H3** approve the dry-run cost estimate, **H5** spot-check 5 scores,
    **H4** pick Gmail app password or Resend for alert email.
 
