@@ -1,0 +1,6 @@
+{
+  "_note": "Hand-written placeholders in the exact reply format. Replace with real model replies by running `python -m marketpulse score --report` after the live scoring run (see docs/PROGRESS.md).",
+  "2008-12-16": {"score": -0.9, "confidence": 0.95, "rate_decision": "cut", "reason": "Cut the target range to 0 to 1/4 percent and expects exceptionally low rates for some time."},
+  "2022-06-15": {"score": 0.85, "confidence": 0.9, "rate_decision": "hike", "reason": "Raised the target range and anticipates ongoing increases will be appropriate; strongly committed to 2 percent."},
+  "2011-08-09": {"score": -0.6, "confidence": 0.85, "rate_decision": "hold", "reason": "Expects exceptionally low levels for the federal funds rate at least through mid-2013."}
+}
