@@ -64,6 +64,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # scan the whole history, not just the last commit
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Run the gitleaks binary directly: the gitleaks GitHub Action fails on a repo's very
+      # first push because it asks git for the parent of the first commit, which has none.
+      - name: Scan the full git history for secrets
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz | tar xz gitleaks
+          ./gitleaks git --redact --verbose .
