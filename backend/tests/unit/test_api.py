@@ -1,0 +1,180 @@
+"""Every API endpoint, through FastAPI's TestClient, on a small seeded SQLite database."""
+
+import datetime as dt
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session
+
+from marketpulse.api.deps import get_session
+from marketpulse.api.main import app
+from marketpulse.models import (
+    BacktestResult,
+    CurveAlert,
+    FomcStatement,
+    Observation,
+    Series,
+    TaylorMonthly,
+    ToneScore,
+)
+
+D = dt.date
+
+
+def seed(session: Session) -> None:
+    session.add_all(
+        [
+            Series(id="CPIAUCSL", title="CPI", units="Index", frequency="M"),
+            Series(id="DGS2", title="2-Year", units="Percent", frequency="D"),
+            Series(id="PAYEMS", title="Payrolls", units="Thousands of Persons", frequency="M"),
+        ]
+    )
+    for m in range(1, 13):
+        session.add(Observation(series_id="CPIAUCSL", date=D(2023, m, 1), value=100.0 + m))
+        session.add(Observation(series_id="CPIAUCSL", date=D(2024, m, 1), value=103.0 + m))
+        session.add(Observation(series_id="PAYEMS", date=D(2024, m, 1), value=150000.0 + 200 * m))
+    for d in range(1, 29):
+        session.add(Observation(series_id="DGS2", date=D(2024, 2, d), value=4.0 + d / 100))
+    session.add(Observation(series_id="DGS2", date=D(2024, 2, 29), value=None))
+    st = FomcStatement(
+        meeting_date=D(2022, 6, 15),
+        is_scheduled=True,
+        url="https://x/a.htm",
+        raw_html="",
+        clean_text="The Committee raised the federal funds rate.",
+        text_sha256="x",
+    )
+    session.add(st)
+    session.flush()
+    session.add(
+        ToneScore(
+            statement_id=st.id,
+            model="fake",
+            prompt_version="v1",
+            run_index=0,
+            status="ok",
+            score=0.8,
+            confidence=0.9,
+            rate_decision="hike",
+            reason="Raised rates.",
+        )
+    )
+    session.add(
+        BacktestResult(
+            params={"model": "fake"},
+            metrics={"next_day": {"n": 1}},
+            rows=[{"meeting_date": "2022-06-15"}],
+        )
+    )
+    session.add(
+        TaylorMonthly(
+            month=D(2022, 6, 1),
+            core_pce_yoy=4.8,
+            unemployment=3.6,
+            u_star=4.4,
+            u_star_carried=False,
+            taylor_rate=9.6,
+            actual_rate=1.21,
+            gap=-8.39,
+        )
+    )
+    session.add_all(
+        [
+            CurveAlert(
+                date=D(2022, 7, 5), spread_bps=-5.0, change_bps=-11.0, kind="big_move,inversion"
+            ),
+            CurveAlert(date=D(2008, 10, 8), spread_bps=150.0, change_bps=20.0, kind="big_move"),
+        ]
+    )
+    session.commit()
+
+
+@pytest.fixture
+def client(engine: Engine) -> Iterator[TestClient]:
+    with Session(engine) as s:
+        seed(s)
+
+    def override() -> Iterator[Session]:
+        with Session(engine) as s:
+            yield s
+
+    app.dependency_overrides[get_session] = override
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def test_health(client: TestClient) -> None:
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_list_series(client: TestClient) -> None:
+    ids = [s["id"] for s in client.get("/api/series").json()]
+    assert ids == ["CPIAUCSL", "DGS2", "PAYEMS"]
+
+
+def test_series_level_with_range_and_latest(client: TestClient) -> None:
+    body = client.get("/api/series/dgs2?start=2024-02-10&end=2024-02-20").json()
+    assert len(body["points"]) == 11
+    assert body["latest"] == {"date": "2024-02-20", "value": 4.2}
+    full = client.get("/api/series/DGS2").json()
+    assert full["latest"]["date"] == "2024-02-28"  # the missing 2/29 value is skipped
+
+
+def test_series_yoy_uses_history_before_start(client: TestClient) -> None:
+    body = client.get("/api/series/CPIAUCSL?transform=yoy&start=2024-06-01").json()
+    # June 2024: 109 vs June 2023: 106 -> 100 * (109/106 - 1) = 2.8302%
+    assert body["points"][0]["date"] == "2024-06-01"
+    assert body["points"][0]["value"] == pytest.approx(2.830189, abs=1e-5)
+    assert body["units"] == "Percent change from year ago"
+
+
+def test_series_diff_and_thinning(client: TestClient) -> None:
+    body = client.get("/api/series/PAYEMS?transform=diff").json()
+    assert {p["value"] for p in body["points"]} == {200.0}  # +200k jobs each month
+    thin = client.get("/api/series/DGS2?max_points=10").json()
+    assert len(thin["points"]) <= 11 and thin["points"][-1]["date"] == "2024-02-28"
+
+
+def test_unknown_series_404(client: TestClient) -> None:
+    assert client.get("/api/series/NOPE").status_code == 404
+
+
+def test_tone_list_detail_and_quality(client: TestClient) -> None:
+    rows = client.get("/api/tone").json()
+    assert rows[0]["score"] == 0.8 and rows[0]["rate_decision"] == "hike"
+    detail = client.get(f"/api/statements/{rows[0]['statement_id']}").json()
+    assert "federal funds" in detail["clean_text"] and detail["model"] == "fake"
+    assert client.get("/api/statements/999").status_code == 404
+    quality = client.get("/api/tone/quality").json()
+    assert quality["sign_agreement"] == 1.0 and quality["anchors"]["jun_2022_above_plus_0.5"]
+
+
+def test_backtest(client: TestClient) -> None:
+    body = client.get("/api/backtest").json()
+    assert body["metrics"]["next_day"]["n"] == 1
+
+
+def test_taylor(client: TestClient) -> None:
+    row = client.get("/api/taylor").json()[0]
+    assert row["taylor_rate"] == 9.6 and row["gap"] == -8.39
+
+
+def test_alerts_with_filters(client: TestClient) -> None:
+    assert [a["date"] for a in client.get("/api/alerts").json()] == ["2022-07-05", "2008-10-08"]
+    assert len(client.get("/api/alerts?kind=inversion").json()) == 1
+    assert len(client.get("/api/alerts?start=2010-01-01").json()) == 1
+    assert client.get("/api/alerts?kind=bogus").status_code == 422
+
+
+def test_backtest_404_when_empty(engine: Engine) -> None:
+    def override() -> Iterator[Session]:
+        with Session(engine) as s:
+            yield s
+
+    app.dependency_overrides[get_session] = override
+    try:
+        assert TestClient(app).get("/api/backtest").status_code == 404
+    finally:
+        app.dependency_overrides.clear()
