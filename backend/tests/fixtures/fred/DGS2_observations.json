@@ -1,0 +1,7 @@
+{"realtime_start":"2026-12-01","realtime_end":"2026-12-01","observation_start":"1999-01-01","observation_end":"9999-12-31","units":"lin","output_type":1,"file_type":"json","order_by":"observation_date","sort_order":"asc","count":6,"offset":0,"limit":100000,"observations":[
+{"realtime_start":"2026-12-01","realtime_end":"2026-12-01","date":"2023-06-30","value":"4.87"},
+{"realtime_start":"2026-12-01","realtime_end":"2026-12-01","date":"2023-07-03","value":"4.94"},
+{"realtime_start":"2026-12-01","realtime_end":"2026-12-01","date":"2023-07-04","value":"."},
+{"realtime_start":"2026-12-01","realtime_end":"2026-12-01","date":"2023-07-05","value":"4.99"},
+{"realtime_start":"2026-12-01","realtime_end":"2026-12-01","date":"2023-07-06","value":"4.99"},
+{"realtime_start":"2026-12-01","realtime_end":"2026-12-01","date":"2023-07-07","value":"4.94"}]}
