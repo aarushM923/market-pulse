@@ -1,8 +1,10 @@
-# gitleaks secret-scan settings: default rules, plus an allowlist for saved public Fed web
-# pages used as test fixtures (they contain random-looking tracking tokens, not secrets).
+# gitleaks secret-scan settings: default rules, plus an allowlist for
+# - saved public Fed web pages used as test fixtures (random-looking tracking tokens), and
+# - .secrets.baseline, detect-secrets' list of accepted false positives, which stores
+#   one-way hashes of them that look like keys to gitleaks.
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Public HTML fixtures"
-paths = ['''backend/tests/fixtures/fomc/''']
+description = "Public HTML fixtures and the detect-secrets baseline"
+paths = ['''backend/tests/fixtures/fomc/''', '''^\.secrets\.baseline$''']
