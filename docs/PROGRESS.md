@@ -1,0 +1,93 @@
+# Progress
+
+Running log: what is done, what is next, open questions. Newest first.
+
+## 2026-12-01: code complete for all phases; waiting on gates H1, H2 and a GitHub repo
+
+### Done
+- **Phase 0 scaffold:** repo layout, Makefile (`setup`, `dev`, `update`, `test`, `lint`),
+  Docker Compose for Postgres 16, Alembic migration for every table, FastAPI `/health`,
+  Next.js app with a nav bar for the five pages, GitHub Actions CI (backend tests on a real
+  Postgres, ruff, mypy, frontend build, gitleaks), pre-commit secret scan.
+- **Phase 1 code:** FRED client (2 requests per second, 3 tries with backoff on 429/5xx,
+  key redaction, "." stored as NULL, full history then 60-day lookback), upserts, series
+  API with date range and transforms, dashboard page with all charts and 1Y/5Y/Max.
+- **Phase 2 done with real data:** the scraper found **227 statements from 2000 to
+  2026-10-28** (above the 200 needed for R3) and validation passes with zero problems.
+  Pages are cached in `data/cache/fomc/` (not committed). Parser tests use real saved pages
+  from all four eras.
+- **Phase 3 code:** LLM interface (OpenAI, Anthropic, FakeLLM), prompt v1, retry with the
+  validation error, idempotent scoring, dry-run cost estimate, stability check, sign
+  agreement, sanity anchors, tone page with clickable chart and searchable table.
+- **Phase 4 code:** backtest with DGS2's own trading calendar, all pre-registered metrics,
+  subperiods, `reports/backtest.md` writer with SVG scatter, backtest page.
+- **Phase 5 code:** Taylor rule, monthly table, Taylor page with the gap shaded.
+- **Phase 6 code:** 2s10s detection, backfill, console/SMTP/Resend senders, 3-email cap,
+  `--dry-run`, `--test-email`, alerts page, markers on the dashboard spread chart,
+  launchd file.
+- **Tests:** 98 passing, 1 skipped locally (Postgres integration, runs in CI). Coverage for
+  `analysis` and `alerts`: 98% (target 85%). ruff and mypy (strict) clean. `next build` clean.
+- **UI check:** all five pages loaded and clicked through in a browser against a throwaway
+  database of real statements plus synthetic numbers (not saved anywhere). With real meeting
+  dates the backtest sample is n = 224 (227 minus the first statement and two weekend
+  releases).
+
+### FOMC statements per year (Phase 2 acceptance)
+
+| Year | Scheduled | Unscheduled | Total |
+| --- | --- | --- | --- |
+| 2000 | 8 | 0 | 8 |
+| 2001 | 8 | 3 | 11 |
+| 2002 | 8 | 0 | 8 |
+| 2003 | 8 | 0 | 8 |
+| 2004 | 8 | 0 | 8 |
+| 2005 | 8 | 0 | 8 |
+| 2006 | 8 | 0 | 8 |
+| 2007 | 8 | 2 | 10 |
+| 2008 | 8 | 3 | 11 |
+| 2009 | 8 | 0 | 8 |
+| 2010 | 8 | 1 | 9 |
+| 2011 | 8 | 0 | 8 |
+| 2012 | 8 | 0 | 8 |
+| 2013 | 8 | 0 | 8 |
+| 2014 | 8 | 0 | 8 |
+| 2015 | 8 | 0 | 8 |
+| 2016 | 8 | 0 | 8 |
+| 2017 | 8 | 0 | 8 |
+| 2018 | 8 | 0 | 8 |
+| 2019 | 8 | 1 | 9 |
+| 2020 | 7 | 3 | 10 |
+| 2021 | 8 | 0 | 8 |
+| 2022 | 8 | 0 | 8 |
+| 2023 | 8 | 0 | 8 |
+| 2024 | 8 | 0 | 8 |
+| 2025 | 8 | 0 | 8 |
+| 2026 | 7 | 0 | 7 |
+| All | | | 227 |
+
+2026 has 7 so far; the December 8-9 meeting has not happened yet. 2020 has 7 scheduled
+because the unscheduled March 15 meeting replaced March 17-18.
+
+### Waiting on you
+1. **GitHub repo** to push to (nothing has been pushed; commits are local).
+2. **H1:** `FRED_API_KEY` and one LLM key in `.env`.
+3. **H2:** Docker Desktop (Docker and Homebrew are both missing on this Mac).
+4. Later: **H3** approve the dry-run cost estimate, **H5** spot-check 5 scores,
+   **H4** pick Gmail app password or Resend for alert email.
+
+### Next, in order, once the gates clear
+1. `make setup`, `make migrate`, `python -m marketpulse ingest fred`, then check that the
+   dashboard shows data through the latest FRED date and rerunning adds no rows.
+2. `ingest fomc` (from cache, no network) and store the 227 statements.
+3. `score --dry-run` and show you the estimate (gate H3), then `score --yes`,
+   `score --stability`, `score --report`; record the numbers in METHODOLOGY; replace the
+   placeholder anchor replies with recorded ones; you spot-check 5 (gate H5).
+4. `backtest` and confirm the report matches the page; `taylor` and check the 2009, 2020 and
+   2021-2022 shapes.
+5. Email setup (gate H4) and `alerts --test-email`.
+6. Screenshots into `docs/img/`, README results table, fresh-clone rebuild test.
+
+### Open questions
+- None blocking. The five unused Next.js starter images in `frontend/public/` (`file.svg`,
+  `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`) can be removed if you like. I left them
+  because CLAUDE.md asks me to check before deleting files.
