@@ -1,0 +1,139 @@
+// Typed client for the FastAPI backend. Every page loads its data through these functions.
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+
+export type Point = { date: string; value: number };
+
+export type SeriesData = {
+  id: string;
+  title: string;
+  units: string;
+  transform: "level" | "yoy" | "diff";
+  points: Point[];
+  latest: Point | null;
+};
+
+export type ToneRow = {
+  statement_id: number;
+  meeting_date: string;
+  is_scheduled: boolean;
+  score: number;
+  confidence: number | null;
+  rate_decision: "hike" | "cut" | "hold" | "other" | null;
+  reason: string | null;
+  url: string;
+};
+
+export type StatementDetail = {
+  id: number;
+  meeting_date: string;
+  is_scheduled: boolean;
+  url: string;
+  clean_text: string;
+  score: number | null;
+  confidence: number | null;
+  rate_decision: string | null;
+  reason: string | null;
+  model: string | null;
+};
+
+export type ToneQuality = {
+  scored: number;
+  sign_agreement: number;
+  sign_agreement_n: number;
+  anchors: Record<string, boolean>;
+};
+
+export type Metrics = {
+  n: number;
+  pearson_r: number | null;
+  pearson_p: number | null;
+  spearman_rho: number | null;
+  spearman_p: number | null;
+  hit_rate: number | null;
+  hit_rate_p: number | null;
+  hits: number;
+  hit_n: number;
+  slope_bps_per_unit: number | null;
+  slope_ci_low: number | null;
+  slope_ci_high: number | null;
+};
+
+export type BacktestRow = {
+  meeting_date: string;
+  is_scheduled: boolean;
+  tone: number;
+  prev_tone: number;
+  tone_shift: number;
+  same_day_bps: number | null;
+  next_day_bps: number | null;
+  next_trading_day: string | null;
+};
+
+export type Backtest = {
+  id: number;
+  run_at: string;
+  params: Record<string, unknown>;
+  metrics: {
+    next_day: Metrics;
+    same_day: Metrics;
+    subperiods: Record<string, { next_day: Metrics; same_day: Metrics }>;
+    skipped: { meeting_date: string; reason: string }[];
+  };
+  rows: BacktestRow[];
+};
+
+export type TaylorRow = {
+  month: string;
+  core_pce_yoy: number;
+  unemployment: number;
+  u_star: number;
+  u_star_carried: boolean;
+  taylor_rate: number;
+  actual_rate: number | null;
+  gap: number | null;
+};
+
+export type AlertRow = {
+  date: string;
+  spread_bps: number;
+  change_bps: number;
+  kind: string;
+  notified_at: string | null;
+  channel: string | null;
+};
+
+async function get<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail ?? `${res.status} ${res.statusText}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export type SeriesQuery = {
+  start?: string;
+  transform?: "level" | "yoy" | "diff";
+  maxPoints?: number;
+};
+
+export function getSeries(id: string, q: SeriesQuery = {}): Promise<SeriesData> {
+  const params = new URLSearchParams();
+  if (q.start) params.set("start", q.start);
+  if (q.transform) params.set("transform", q.transform);
+  if (q.maxPoints) params.set("max_points", String(q.maxPoints));
+  return get(`/api/series/${id}?${params}`);
+}
+
+export const getTone = () => get<ToneRow[]>("/api/tone");
+export const getToneQuality = () => get<ToneQuality>("/api/tone/quality");
+export const getStatement = (id: number) => get<StatementDetail>(`/api/statements/${id}`);
+export const getBacktest = () => get<Backtest>("/api/backtest");
+export const getTaylor = () => get<TaylorRow[]>("/api/taylor");
+
+export function getAlerts(q: { kind?: string; start?: string; end?: string } = {}) {
+  const params = new URLSearchParams();
+  Object.entries(q).forEach(([k, v]) => v && params.set(k, v));
+  return get<AlertRow[]>(`/api/alerts?${params}`);
+}
