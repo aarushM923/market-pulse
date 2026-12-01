@@ -1,0 +1,20 @@
+# Checks that run before every `git commit` (installed by `make setup`).
+# They use tools already installed in backend/.venv, so nothing extra is downloaded.
+repos:
+  - repo: local
+    hooks:
+      - id: detect-secrets
+        name: detect-secrets (block API keys and passwords)
+        entry: backend/.venv/bin/detect-secrets-hook --baseline .secrets.baseline
+        language: system
+        exclude: ^backend/tests/fixtures/fomc/|package-lock\.json$
+      - id: ruff
+        name: ruff lint
+        entry: backend/.venv/bin/ruff check --config backend/pyproject.toml
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: backend/.venv/bin/ruff format --check --config backend/pyproject.toml
+        language: system
+        types: [python]
