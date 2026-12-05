@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/tone", label: "Fed tone" },
   { href: "/backtest", label: "Backtest" },
   { href: "/taylor", label: "Taylor rule" },
+  { href: "/curve", label: "Yield curve" },
   { href: "/alerts", label: "Alerts" },
 ];
 

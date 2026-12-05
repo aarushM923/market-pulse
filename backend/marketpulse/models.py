@@ -134,3 +134,31 @@ class CurveAlert(Base):
     kind: Mapped[str] = mapped_column(Text)  # comma-separated: big_move, inversion, uninversion
     notified_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     channel: Mapped[str | None] = mapped_column(String(16))
+
+
+# --------------------------------------------------------------------------- quant extensions
+
+
+class CurvePcaRun(Base):
+    """One fit of the yield-curve PCA (SPEC 8.5): loadings, explained variance, event tests."""
+
+    __tablename__ = "curve_pca_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    params: Mapped[Any] = mapped_column(JsonType)
+    loadings: Mapped[Any] = mapped_column(JsonType)
+    explained_variance: Mapped[Any] = mapped_column(JsonType)
+    metrics: Mapped[Any] = mapped_column(JsonType)
+
+
+class CurveFactor(Base):
+    """Daily level, slope and curvature scores in bps from the latest PCA run."""
+
+    __tablename__ = "curve_factors"
+
+    date: Mapped[dt.date] = mapped_column(Date, primary_key=True)
+    pca_run_id: Mapped[int] = mapped_column(ForeignKey("curve_pca_runs.id"))
+    level: Mapped[float] = mapped_column(Num)
+    slope: Mapped[float] = mapped_column(Num)
+    curvature: Mapped[float] = mapped_column(Num)

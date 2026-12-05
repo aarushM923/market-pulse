@@ -7,6 +7,7 @@ score --stability       rescore 25 statements 3 times and report the run-to-run 
 score --report          sign agreement and sanity anchors
 backtest                run the tone-vs-yield backtest and write reports/backtest.md
 taylor                  rebuild the monthly Taylor rule table
+curve                   yield-curve PCA and its tone tests, writes reports/curve_pca.md
 alerts [--dry-run] [--test-email]
 update [--dry-run]      everything above that is safe to run daily
 """
@@ -107,6 +108,21 @@ def cmd_taylor() -> None:
         )
 
 
+def cmd_curve(stop_on_failure: bool = True) -> None:
+    from marketpulse.analysis.curve_pca import run_curve, write_curve_report
+
+    with session_scope() as s:
+        run = run_curve(s)
+        path = write_curve_report(run)
+        m = run.metrics
+    print(f"{m['n_days']} curve days; first three factors explain {m['top3_share']:.1%}.")
+    if m["note"]:
+        print(m["note"])
+    print(f"Report written to {path}")
+    if not m["sanity_ok"] and stop_on_failure:
+        sys.exit("Stopping: the explained-variance sanity check failed (SPEC 8.5).")
+
+
 def cmd_alerts(args: argparse.Namespace) -> None:
     from marketpulse.alerts.curve import format_email, run_alerts
     from marketpulse.alerts.notify import make_notifier
@@ -140,6 +156,7 @@ def cmd_update(args: argparse.Namespace) -> None:
     else:
         print("No tone scores yet: run `python -m marketpulse score --dry-run` first (gate H3).")
     cmd_taylor()
+    cmd_curve(stop_on_failure=False)  # a failed check is printed, but alerts still run
     cmd_alerts(argparse.Namespace(dry_run=args.dry_run, test_email=False))
 
 
@@ -157,6 +174,7 @@ def main(argv: list[str] | None = None) -> None:
     sc.add_argument("--report", action="store_true")
     sub.add_parser("backtest")
     sub.add_parser("taylor")
+    sub.add_parser("curve")
     al = sub.add_parser("alerts")
     al.add_argument("--dry-run", action="store_true")
     al.add_argument("--test-email", action="store_true")
@@ -173,6 +191,8 @@ def main(argv: list[str] | None = None) -> None:
         cmd_backtest()
     elif args.command == "taylor":
         cmd_taylor()
+    elif args.command == "curve":
+        cmd_curve()
     elif args.command == "alerts":
         cmd_alerts(args)
     elif args.command == "update":

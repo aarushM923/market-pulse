@@ -13,6 +13,8 @@ from marketpulse.api.main import app
 from marketpulse.models import (
     BacktestResult,
     CurveAlert,
+    CurveFactor,
+    CurvePcaRun,
     FomcStatement,
     Observation,
     Series,
@@ -88,6 +90,16 @@ def seed(session: Session) -> None:
             CurveAlert(date=D(2008, 10, 8), spread_bps=150.0, change_bps=20.0, kind="big_move"),
         ]
     )
+    run = CurvePcaRun(
+        params={"maturities": ["3M", "20Y"]},
+        loadings={"level": [0.7, 0.7], "slope": [-0.7, 0.7], "curvature": [0.0, 0.0]},
+        explained_variance=[0.8, 0.15, 0.05],
+        metrics={"top3_share": 1.0, "event_tests": None},
+    )
+    session.add(run)
+    session.flush()
+    for day, level in [(D(2024, 1, 2), 2.0), (D(2024, 1, 3), -0.5), (D(2024, 1, 4), 1.0)]:
+        session.add(CurveFactor(date=day, pca_run_id=run.id, level=level, slope=1.0, curvature=0))
     session.commit()
 
 
@@ -176,5 +188,28 @@ def test_backtest_404_when_empty(engine: Engine) -> None:
     app.dependency_overrides[get_session] = override
     try:
         assert TestClient(app).get("/api/backtest").status_code == 404
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_curve_history_is_a_running_total(client: TestClient) -> None:
+    body = client.get("/api/curve").json()
+    assert body["maturities"] == ["3M", "20Y"]
+    # Level scores 2.0, -0.5, 1.0 add up to 2.0, 1.5, 2.5.
+    assert [h["level"] for h in body["history"]] == [2.0, 1.5, 2.5]
+    assert [h["slope"] for h in body["history"]] == [1.0, 2.0, 3.0]
+    # Thinning keeps every 2nd point plus the last one.
+    thin = client.get("/api/curve?max_points=10").json()["history"]
+    assert len(thin) == 3
+
+
+def test_curve_404_when_empty(engine: Engine) -> None:
+    def override() -> Iterator[Session]:
+        with Session(engine) as s:
+            yield s
+
+    app.dependency_overrides[get_session] = override
+    try:
+        assert TestClient(app).get("/api/curve").status_code == 404
     finally:
         app.dependency_overrides.clear()
