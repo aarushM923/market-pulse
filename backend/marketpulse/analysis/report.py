@@ -49,6 +49,73 @@ def metrics_table(rows: list[tuple[str, dict[str, Any]]]) -> str:
     return "\n".join(lines)
 
 
+def robustness_section(m: dict[str, Any]) -> str:
+    """Tables for the pre-registered robustness tests (SPEC 8.2.1)."""
+    samples: list[tuple[str, dict[str, Any]]] = [
+        ("All meetings, next day", m["next_day"]),
+        ("All meetings, same day", m["same_day"]),
+    ]
+    for name, parts in m["subperiods"].items():
+        samples += [
+            (f"{name}, next day", parts["next_day"]),
+            (f"{name}, same day", parts["same_day"]),
+        ]
+    rows = [
+        "| Sample | n | Slope | Newey-West SE | Newey-West p | Permutation p |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ] + [
+        f"| {label} | {s['n']} | {_f(s.get('nw_slope'), 2)} | {_f(s.get('nw_se'), 2)} "
+        f"| {_p(s.get('nw_p'))} | {_p(s.get('permutation_p'))} |"
+        for label, s in samples
+    ]
+    holm = [
+        "| Sample | Window | Pearson p | Holm-adjusted p | Significant at 5% after Holm |",
+        "| --- | --- | --- | --- | --- |",
+    ] + [
+        f"| {h['sample']} | {h['window'].replace('_', ' ')} | {_p(h['pearson_p'])} "
+        f"| {_p(h['holm_p'])} | {'yes' if h['significant'] else 'no'} |"
+        for h in m.get("holm", [])
+    ]
+    o = m.get("out_of_sample", {})
+    if o.get("r2_oos") is None:
+        oos = "Not enough meetings on both sides of the split to run it."
+    else:
+        verdict = "beat" if o["r2_oos"] > 0 else "did not beat"
+        hit = (
+            f"{o['hit_rate']:.1%} ({o['hits']}/{o['hit_n']})"
+            if o["hit_rate"] is not None
+            else "n/a"
+        )
+        oos = (
+            f"Fitted on {o['n_train']} meetings up to {o['train_end']} (intercept "
+            f"{o['intercept']:.2f} bps, slope {o['slope']:.2f} bps per unit), then tested on "
+            f"{o['n_test']} later meetings with those fixed values.\n\n"
+            f"- Out-of-sample R squared: {o['r2_oos']:.4f}. The tone-shift model {verdict} "
+            "simply guessing the average move from the training period.\n"
+            f"- Out-of-sample hit rate: {hit}, binomial p = {_p(o['hit_rate_p'])}."
+        )
+    return f"""## Robustness tests (pre-registered, SPEC 8.2.1)
+
+These were written into the spec on 2026-12-05, before any real-data run.
+
+### Newey-West and permutation tests
+
+Newey-West allows tone and yield moves to be correlated from one meeting to the next
+(Bartlett kernel, lag {m["next_day"].get("nw_lag", "n/a")} for the full sample). The
+permutation p-value comes from 10,000 shuffles of the tone shifts with seed 42.
+
+{chr(10).join(rows)}
+
+### Correction for running 8 tests (Holm)
+
+{chr(10).join(holm)}
+
+### Out of sample
+
+{oos}
+"""
+
+
 def interpretation(metrics: dict[str, Any]) -> str:
     """Plain-English reading of the headline numbers, whatever they turn out to be."""
     nd, sd = metrics["next_day"], metrics["same_day"]
@@ -75,9 +142,19 @@ def interpretation(metrics: dict[str, Any]) -> str:
         if hit is not None
         else ""
     )
+    headline = next(
+        (h for h in metrics.get("holm", []) if h["sample"] == "all" and h["window"] == "next_day"),
+        None,
+    )
+    holm_text = (
+        f"After correcting for the 8 tests run (Holm), its p-value is {_p(headline['holm_p'])}, "
+        f"so it {'is' if headline['significant'] else 'is not'} significant at the 5% level."
+        if headline and headline["holm_p"] is not None
+        else ""
+    )
     return (
         f"Across {nd['n']} meetings, the correlation between the change in Fed tone and the "
-        f"2-year yield's move on the next trading day {verdict(nd)}. {hit_text} "
+        f"2-year yield's move on the next trading day {verdict(nd)}. {holm_text} {hit_text} "
         f"For comparison, the correlation with the same-day reaction {verdict(sd)}. "
         "Statements are released before the 2-year close, so the same-day move already "
         "contains the market's reaction; a next-day correlation near zero means the market "
@@ -192,6 +269,8 @@ Tone model: `{p["model"]}`, prompt `{p["prompt_version"]}`. Yield series: FRED `
 {interpretation(m)}
 
 ![Tone shift vs next-day move](backtest_scatter.svg)
+
+{robustness_section(m)}
 
 ## Skipped meetings ({len(skipped)})
 

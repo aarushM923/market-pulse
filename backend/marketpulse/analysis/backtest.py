@@ -24,6 +24,7 @@ from scipy import stats
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from marketpulse.analysis import stats as st
 from marketpulse.analysis.tone import primary_scores
 from marketpulse.models import BacktestResult, Observation
 
@@ -37,6 +38,8 @@ SUBPERIODS: tuple[tuple[str, dt.date, dt.date], ...] = (
     ("2009-2019", dt.date(2009, 1, 1), dt.date(2019, 12, 31)),
     ("2020-today", dt.date(2020, 1, 1), dt.date(2100, 1, 1)),
 )
+# Out-of-sample split (SPEC 8.2.1, item 4). Fixed before any real result; never tuned.
+TRAIN_END = dt.date(2014, 12, 31)
 
 
 def to_bps(change_in_percent: float) -> float:
@@ -167,11 +170,14 @@ def bootstrap_slope_ci(
 
 
 def compute_metrics(x_in: Sequence[float], y_in: Sequence[float]) -> dict[str, Any]:
-    """The five pre-registered numbers for one (tone shift, yield move) sample."""
+    """The five pre-registered numbers for one (tone shift, yield move) sample, plus the
+    Newey-West slope test and the permutation test from SPEC 8.2.1."""
     x = np.asarray(x_in, dtype=float)
     y = np.asarray(y_in, dtype=float)
     n = len(x)
     out: dict[str, Any] = {"n": n}
+    out.update(st.slope_newey_west(x, y))
+    out["permutation_p"] = st.permutation_pvalue(x, y)
     if n < 3 or np.ptp(x) == 0 or np.ptp(y) == 0:
         out.update(
             {
@@ -217,6 +223,75 @@ def metrics_for(rows: Sequence[EventRow], field: str) -> dict[str, Any]:
     return compute_metrics([r.tone_shift for r in usable], [getattr(r, field) for r in usable])
 
 
+def holm_family(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """Holm correction over the fixed family of 8 Pearson tests (SPEC 8.2.1, item 3):
+    {next day, same day} x {all meetings and the three subperiods}."""
+    family: list[tuple[str, str, dict[str, Any]]] = []
+    for window in ("next_day", "same_day"):
+        family.append(("all", window, result[window]))
+        for name, parts in result["subperiods"].items():
+            family.append((name, window, parts[window]))
+    adjusted = st.holm_adjust([m["pearson_p"] for _, _, m in family])
+    return [
+        {
+            "sample": sample,
+            "window": window,
+            "pearson_p": m["pearson_p"],
+            "holm_p": adj,
+            "significant": adj is not None and adj < 0.05,
+        }
+        for (sample, window, m), adj in zip(family, adjusted, strict=True)
+    ]
+
+
+def out_of_sample(rows: Sequence[EventRow], train_end: dt.date = TRAIN_END) -> dict[str, Any]:
+    """Fit on meetings up to train_end, predict the later ones with the same a and b
+    (SPEC 8.2.1, item 4). Next-day move only.
+
+    R2_oos = 1 - sum (y - prediction)^2 / sum (y - training mean)^2. Above 0 means the tone
+    shift predicted better than always guessing the average training-period move.
+    """
+    cut = train_end.isoformat()
+    train = [r for r in rows if r.meeting_date <= cut and r.next_day_bps is not None]
+    test = [r for r in rows if r.meeting_date > cut and r.next_day_bps is not None]
+    out: dict[str, Any] = {
+        "train_end": cut,
+        "n_train": len(train),
+        "n_test": len(test),
+        "intercept": None,
+        "slope": None,
+        "r2_oos": None,
+        "hit_rate": None,
+        "hits": 0,
+        "hit_n": 0,
+        "hit_rate_p": None,
+    }
+    x_tr = np.array([r.tone_shift for r in train])
+    y_tr = np.array([float(r.next_day_bps or 0.0) for r in train])
+    if len(train) < 3 or not test or np.ptp(x_tr) == 0:
+        return out
+    fit = st.ols(np.column_stack([np.ones(len(x_tr)), x_tr]), y_tr)
+    a, b = float(fit.coef[0]), float(fit.coef[1])
+    x_te = np.array([r.tone_shift for r in test])
+    y_te = np.array([float(r.next_day_bps or 0.0) for r in test])
+    pred = a + b * x_te
+    benchmark = float(np.sum((y_te - y_tr.mean()) ** 2))
+    # Hit rate on the sign of the prediction; 0 bps moves (and 0 predictions) have no sign.
+    rate, hits, hit_n = hit_rate(pred.tolist(), y_te.tolist())
+    out.update(
+        {
+            "intercept": a,
+            "slope": b,
+            "r2_oos": 1 - float(np.sum((y_te - pred) ** 2)) / benchmark if benchmark else None,
+            "hit_rate": rate,
+            "hits": hits,
+            "hit_n": hit_n,
+            "hit_rate_p": float(stats.binomtest(hits, hit_n, 0.5).pvalue) if hit_n else None,
+        }
+    )
+    return out
+
+
 def analyze(rows: list[EventRow]) -> dict[str, Any]:
     result: dict[str, Any] = {
         "next_day": metrics_for(rows, "next_day_bps"),
@@ -229,6 +304,8 @@ def analyze(rows: list[EventRow]) -> dict[str, Any]:
             "next_day": metrics_for(part, "next_day_bps"),
             "same_day": metrics_for(part, "same_day_bps"),
         }
+    result["holm"] = holm_family(result)
+    result["out_of_sample"] = out_of_sample(rows)
     return result
 
 
@@ -261,6 +338,9 @@ def run_backtest(session: Session) -> BacktestResult:
             "yield_series": "DGS2",
             "bootstrap_resamples": BOOTSTRAP_RESAMPLES,
             "bootstrap_seed": BOOTSTRAP_SEED,
+            "permutations": st.PERMUTATIONS,
+            "permutation_seed": st.SEED,
+            "train_end": TRAIN_END.isoformat(),
             "subperiods": [[n, a.isoformat(), b.isoformat()] for n, a, b in SUBPERIODS],
         },
         metrics=metrics,

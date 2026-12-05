@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import Card, { Status } from "@/components/Card";
-import { getBacktest, type Metrics } from "@/lib/api";
+import { getBacktest, type Backtest, type Metrics } from "@/lib/api";
 import { fmt, fmtP, pct } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 
@@ -56,6 +56,88 @@ function MetricsTable({ rows }: { rows: [string, Metrics][] }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+// Pre-registered robustness tests (SPEC 8.2.1): Newey-West, permutation, Holm, out of sample.
+function Robustness({ m }: { m: Backtest["metrics"] }) {
+  const samples: [string, Metrics][] = [
+    ["All meetings, next day", m.next_day],
+    ["All meetings, same day", m.same_day],
+    ...Object.entries(m.subperiods).flatMap(([name, s]) => [
+      [`${name}, next day`, s.next_day] as [string, Metrics],
+      [`${name}, same day`, s.same_day] as [string, Metrics],
+    ]),
+  ];
+  const holm = new Map((m.holm ?? []).map((h) => [`${h.sample}|${h.window}`, h]));
+  const keyFor = (label: string) => {
+    const [sample, window] = label.split(", ");
+    return `${sample === "All meetings" ? "all" : sample}|${window === "next day" ? "next_day" : "same_day"}`;
+  };
+  const o = m.out_of_sample;
+  return (
+    <>
+      <Card
+        title="Robustness tests"
+        subtitle={`Pre-registered on 2026-12-05. Newey-West lag ${m.next_day.nw_lag} for the full sample; 10,000 shuffles (seed 42) for the permutation test; Holm over these 8 Pearson tests.`}
+      >
+        <div className="overflow-x-auto">
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Sample</th>
+                <th className="num">n</th>
+                <th className="num">Newey-West SE</th>
+                <th className="num">Newey-West p</th>
+                <th className="num">Permutation p</th>
+                <th className="num">Pearson p</th>
+                <th className="num">Holm-adjusted p</th>
+                <th>Significant after Holm</th>
+              </tr>
+            </thead>
+            <tbody>
+              {samples.map(([label, s]) => {
+                const h = holm.get(keyFor(label));
+                return (
+                  <tr key={label}>
+                    <td className="whitespace-nowrap">{label}</td>
+                    <td className="num">{s.n}</td>
+                    <td className="num">{fmt(s.nw_se)}</td>
+                    <td className="num">{fmtP(s.nw_p)}</td>
+                    <td className="num">{fmtP(s.permutation_p)}</td>
+                    <td className="num">{fmtP(s.pearson_p)}</td>
+                    <td className="num">{fmtP(h?.holm_p)}</td>
+                    <td>{h ? (h.significant ? "yes" : "no") : "n/a"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card
+        title="Out of sample"
+        subtitle={o ? `Fit on meetings up to ${o.train_end}, test on the rest with the same intercept and slope` : undefined}
+      >
+        {!o || o.r2_oos === null ? (
+          <p className="text-sm text-[var(--muted)]">Not enough meetings on both sides of the split.</p>
+        ) : (
+          <ul className="space-y-1 text-sm">
+            <li>
+              Training: {o.n_train} meetings, slope {fmt(o.slope)} bps per unit of tone shift. Test: {o.n_test} meetings.
+            </li>
+            <li>
+              Out-of-sample R squared: <span className="font-medium">{fmt(o.r2_oos, 4)}</span>{" "}
+              ({o.r2_oos > 0 ? "beat" : "did not beat"} guessing the training-period average move)
+            </li>
+            <li>
+              Hit rate: {pct(o.hit_rate, 1)} ({o.hits}/{o.hit_n}), binomial p {fmtP(o.hit_rate_p)}
+            </li>
+          </ul>
+        )}
+      </Card>
+    </>
   );
 }
 
@@ -125,6 +207,8 @@ export default function BacktestPage() {
           ])}
         />
       </Card>
+
+      <Robustness m={m} />
 
       <Card title={`Every meeting used (${data.rows.length})`} subtitle={`${m.skipped.length} skipped for missing closes: ${m.skipped.map((s) => s.meeting_date).join(", ") || "none"}`}>
         <div className="max-h-[32rem] overflow-y-auto">

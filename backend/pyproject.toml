@@ -36,6 +36,8 @@ dev = [
     "types-beautifulsoup4",
     "pre-commit>=3.7",
     "detect-secrets>=1.5",
+    # Test-only: cross-checks the hand-written statistics in analysis/stats.py (SPEC 8.8).
+    "statsmodels>=0.14",
 ]
 
 [tool.setuptools.packages.find]
@@ -59,6 +61,10 @@ python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
 ignore_missing_imports = true
+
+[tool.ruff.lint.pep8-naming]
+# X is the textbook name for a matrix of regressors (y = X b); keep it capital.
+extend-ignore-names = ["X"]
 
 [tool.ruff.lint.isort]
 # The local alembic/ folder holds migrations; the alembic package is third-party.
