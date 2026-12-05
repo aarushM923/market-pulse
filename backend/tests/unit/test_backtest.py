@@ -155,3 +155,78 @@ def test_analyze_has_subperiods() -> None:
     assert out["subperiods"]["2000-2008"]["next_day"]["n"] == 24  # 2001-2008: 8 years x 3
     assert out["subperiods"]["2009-2019"]["next_day"]["n"] == 33  # 11 years x 3
     assert out["subperiods"]["2020-today"]["same_day"]["n"] == 15  # 2020-2024: 5 years x 3
+
+
+# --------------------------------------------------------------------------- SPEC 8.2.1
+
+
+def event(
+    date: str, shift: float, next_day: float | None, same_day: float | None = 0.5
+) -> bt.EventRow:
+    return bt.EventRow(
+        meeting_date=date,
+        is_scheduled=True,
+        tone=0.0,
+        prev_tone=0.0,
+        tone_shift=shift,
+        prev_trading_day=None,
+        next_trading_day=None,
+        close_prev=None,
+        close_t=None,
+        close_next=None,
+        same_day_bps=same_day,
+        next_day_bps=next_day,
+    )
+
+
+def test_out_of_sample_hand_example() -> None:
+    # Training (up to 2014): x = -1, 0, 1 and y = -2, 0, 2, so a = 0, b = 2, mean y = 0.
+    # Test (2015 on): x = 1, -1 and y = 1, -3, so predictions are 2 and -2.
+    # Model error: (1 - 2)^2 + (-3 + 2)^2 = 2. Benchmark error: 1^2 + 3^2 = 10.
+    # R2_oos = 1 - 2/10 = 0.8. Both predicted signs match the actual signs: 2 of 2.
+    rows = [
+        event("2010-01-27", -1.0, -2.0),
+        event("2012-01-25", 0.0, 0.0),
+        event("2014-12-17", 1.0, 2.0),
+        event("2015-01-28", 1.0, 1.0),
+        event("2016-01-27", -1.0, -3.0),
+    ]
+    o = bt.out_of_sample(rows)
+    assert (o["n_train"], o["n_test"]) == (3, 2)
+    assert o["intercept"] == pytest.approx(0.0, abs=1e-12)
+    assert o["slope"] == pytest.approx(2.0)
+    assert o["r2_oos"] == pytest.approx(0.8)
+    assert (o["hits"], o["hit_n"]) == (2, 2)
+
+
+def test_out_of_sample_needs_both_sides() -> None:
+    assert bt.out_of_sample([event("2010-01-27", 1.0, 1.0)])["r2_oos"] is None
+
+
+def test_metrics_include_newey_west_and_permutation() -> None:
+    rng = np.random.default_rng(5)
+    x = rng.normal(size=230)
+    m = bt.compute_metrics(x.tolist(), (2 * x + rng.normal(size=230)).tolist())
+    assert m["nw_lag"] == 4
+    assert m["nw_slope"] == pytest.approx(m["slope_bps_per_unit"])  # same OLS slope
+    assert m["nw_p"] < 0.001 and m["permutation_p"] == pytest.approx(1 / 10_001)
+
+
+def test_holm_family_has_the_eight_preregistered_tests() -> None:
+    rng = np.random.default_rng(2)
+    rows = [
+        event(f"{year}-0{k + 1}-15", float(rng.normal()), float(rng.normal()), float(rng.normal()))
+        for year in range(2001, 2025)
+        for k in range(3)
+    ]
+    out = bt.analyze(rows)
+    family = out["holm"]
+    assert len(family) == 8
+    assert {(h["sample"], h["window"]) for h in family} == {
+        (s, w)
+        for s in ("all", "2000-2008", "2009-2019", "2020-today")
+        for w in ("next_day", "same_day")
+    }
+    # Holm never lowers a p-value.
+    assert all(h["holm_p"] >= h["pearson_p"] for h in family)
+    assert out["out_of_sample"]["n_test"] == 30  # 2015-2024: 10 years x 3

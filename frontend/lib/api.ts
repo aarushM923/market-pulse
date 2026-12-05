@@ -57,6 +57,34 @@ export type Metrics = {
   slope_bps_per_unit: number | null;
   slope_ci_low: number | null;
   slope_ci_high: number | null;
+  // Robustness tests (SPEC 8.2.1)
+  nw_lag: number;
+  nw_slope: number | null;
+  nw_se: number | null;
+  nw_t: number | null;
+  nw_p: number | null;
+  permutation_p: number | null;
+};
+
+export type HolmRow = {
+  sample: string;
+  window: "next_day" | "same_day";
+  pearson_p: number | null;
+  holm_p: number | null;
+  significant: boolean;
+};
+
+export type OutOfSample = {
+  train_end: string;
+  n_train: number;
+  n_test: number;
+  intercept: number | null;
+  slope: number | null;
+  r2_oos: number | null;
+  hit_rate: number | null;
+  hits: number;
+  hit_n: number;
+  hit_rate_p: number | null;
 };
 
 export type BacktestRow = {
@@ -79,6 +107,9 @@ export type Backtest = {
     same_day: Metrics;
     subperiods: Record<string, { next_day: Metrics; same_day: Metrics }>;
     skipped: { meeting_date: string; reason: string }[];
+    // Missing on runs made before the robustness tests existed.
+    holm?: HolmRow[];
+    out_of_sample?: OutOfSample;
   };
   rows: BacktestRow[];
 };

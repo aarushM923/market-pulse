@@ -72,6 +72,12 @@ def test_run_backtest_and_write_report(session: Session, tmp_path: Path) -> None
     assert "statistically significant" in text
     assert "## Every meeting used (29)" in text
     assert (tmp_path / "backtest_scatter.svg").read_text().startswith("<svg")
+    # SPEC 8.2.1 robustness section: all four tests appear.
+    assert "Newey-West p | Permutation p" in text
+    assert "Holm-adjusted p" in text
+    assert "After correcting for the 8 tests run (Holm)" in text
+    # All 29 toy meetings fall before 2015, so the out-of-sample test cannot run.
+    assert "Not enough meetings on both sides of the split" in text
 
 
 def test_interpretation_reports_null_result_honestly() -> None:
