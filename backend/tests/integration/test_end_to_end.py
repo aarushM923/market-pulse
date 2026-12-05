@@ -27,12 +27,19 @@ from sqlalchemy.orm import Session
 
 from marketpulse.alerts.curve import run_alerts
 from marketpulse.alerts.notify import ConsoleNotifier
-from marketpulse.analysis import tone
+from marketpulse.analysis import curve_pca, tone
 from marketpulse.analysis.backtest import run_backtest
 from marketpulse.analysis.llm import FakeLLM
 from marketpulse.analysis.taylor import run_taylor
 from marketpulse.ingest import fomc, fred
-from marketpulse.models import CurveAlert, FomcStatement, Observation, TaylorMonthly, ToneScore
+from marketpulse.models import (
+    CurveAlert,
+    CurveFactor,
+    FomcStatement,
+    Observation,
+    TaylorMonthly,
+    ToneScore,
+)
 
 pytestmark = pytest.mark.integration
 ADMIN_URL = os.environ.get("TEST_DATABASE_URL")
@@ -88,7 +95,12 @@ def fred_payload(series_id: str) -> tuple[dict, dict]:
                 obs.append({"date": day.isoformat(), "value": str(value)})
         elif day.weekday() < 5:
             base = {"T10Y2Y": 0.5 if day < dt.date(2022, 7, 5) else -0.2}.get(series_id, 1.5)
-            obs.append({"date": day.isoformat(), "value": str(base)})
+            if series_id in curve_pca.CURVE_SERIES:
+                # Curve maturities wiggle: a shared move plus a smaller one per maturity, so
+                # the PCA has something to find.
+                k = curve_pca.CURVE_SERIES.index(series_id) + 2
+                base += 0.05 * ((day.toordinal() * 7) % 11) + 0.005 * ((day.toordinal() * k) % 5)
+            obs.append({"date": day.isoformat(), "value": str(round(base, 4))})
         day += dt.timedelta(days=1)
     return meta, {"observations": obs}
 
@@ -139,6 +151,13 @@ def test_full_pipeline(pg_url: str, fixtures_dir: Path) -> None:
         result = run_backtest(s)
         assert result.metrics["next_day"]["n"] == len(pages) - 1
         assert json.dumps(result.rows)  # JSONB round trip
+
+        curve_run = curve_pca.run_curve(s)
+        assert curve_run.metrics["n_days"] > 700  # weekdays 2020-2022, minus the first
+        assert json.dumps(curve_run.metrics, allow_nan=False)  # Postgres JSONB rejects NaN
+        assert (
+            s.scalar(select(func.count()).select_from(CurveFactor)) == curve_run.metrics["n_days"]
+        )
 
         rows = run_taylor(s)
         assert rows and s.scalar(select(func.count()).select_from(TaylorMonthly)) == len(rows)

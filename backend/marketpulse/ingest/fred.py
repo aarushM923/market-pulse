@@ -40,6 +40,15 @@ SERIES_IDS: tuple[str, ...] = (
     "UNRATE",
     "PAYEMS",
     "NROU",
+    # Extra maturities for the yield-curve PCA (SPEC 8.5). DGS1MO starts in 2001 and DGS30
+    # has a gap from 2002 to 2006, so they are left out.
+    "DGS3MO",
+    "DGS6MO",
+    "DGS1",
+    "DGS3",
+    "DGS5",
+    "DGS7",
+    "DGS20",
 )
 
 

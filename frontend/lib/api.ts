@@ -134,6 +134,39 @@ export type AlertRow = {
   channel: string | null;
 };
 
+export type CurveEventTest = {
+  factor: "level" | "slope" | "curvature";
+  window: "same_day" | "next_day";
+  n: number;
+  pearson_r: number | null;
+  pearson_p: number | null;
+  nw_slope: number | null;
+  nw_p: number | null;
+  holm_p: number | null;
+  significant: boolean;
+};
+
+export type Curve = {
+  id: number;
+  run_at: string;
+  maturities: string[];
+  loadings: Record<"level" | "slope" | "curvature", number[]>;
+  explained_variance: number[];
+  metrics: {
+    n_days: number;
+    first_day: string;
+    last_day: string;
+    top3_share: number;
+    sanity_ok: boolean;
+    subsample_end: string;
+    subsample_cosine: Record<string, number | null>;
+    event_tests: CurveEventTest[] | null;
+    skipped: { meeting_date: string; reason: string }[];
+    note: string | null;
+  };
+  history: { date: string; level: number; slope: number; curvature: number }[];
+};
+
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
   if (!res.ok) {
@@ -162,6 +195,7 @@ export const getToneQuality = () => get<ToneQuality>("/api/tone/quality");
 export const getStatement = (id: number) => get<StatementDetail>(`/api/statements/${id}`);
 export const getBacktest = () => get<Backtest>("/api/backtest");
 export const getTaylor = () => get<TaylorRow[]>("/api/taylor");
+export const getCurve = () => get<Curve>("/api/curve");
 
 export function getAlerts(q: { kind?: string; start?: string; end?: string } = {}) {
   const params = new URLSearchParams();

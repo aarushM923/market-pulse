@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from functools import lru_cache
 from typing import Any
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, sessionmaker
@@ -73,3 +74,13 @@ def upsert(
     # next read fetches the new values from the database.
     session.expire_all()
     return len(rows)
+
+
+def series_values(session: Session, series_id: str) -> dict[dt.date, float]:
+    """Every stored value of one FRED series as {date: value}, skipping missing values."""
+    from marketpulse.models import Observation  # imported here: models does not need db
+
+    rows = session.execute(
+        select(Observation.date, Observation.value).where(Observation.series_id == series_id)
+    )
+    return {d: v for d, v in rows if v is not None}

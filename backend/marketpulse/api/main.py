@@ -6,7 +6,7 @@ Run with `make api` (binds to 127.0.0.1 only, so it is not reachable from the ne
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from marketpulse.api.routes import alerts, backtest, dashboard, taylor, tone
+from marketpulse.api.routes import alerts, backtest, curve, dashboard, taylor, tone
 
 app = FastAPI(title="Market Pulse API", version="0.1.0")
 
@@ -25,5 +25,5 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-for module in (dashboard, tone, backtest, taylor, alerts):
+for module in (dashboard, tone, backtest, taylor, alerts, curve):
     app.include_router(module.router, prefix="/api")
