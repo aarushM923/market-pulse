@@ -2,6 +2,15 @@
 
 Running log: what is done, what is next, open questions. Newest first.
 
+## 2026-12-05: four quant extensions pre-registered in SPEC
+
+- Added Q1 to Q4 to SPEC (section 2.1): robust backtest statistics (Newey-West, permutation
+  test, Holm correction, out-of-sample test), yield-curve PCA, a dictionary baseline for the
+  tone scores, and an estimated Taylor rule. They become Phases 7 to 10; polish moves to 11.
+- Pre-registered before any real-data run: `reports/` was empty and no live LLM call had been
+  made. The tests, samples, split dates and word lists must not change after seeing results.
+- No code yet. These phases start after Phases 1 to 6 pass on real data (gates H1 and H2).
+
 ## 2026-12-01 (later): pushed to GitHub, CI green
 
 - Public repo: https://github.com/aarushM923/market-pulse
@@ -94,7 +103,8 @@ because the unscheduled March 15 meeting replaced March 17-18.
 4. `backtest` and confirm the report matches the page; `taylor` and check the 2009, 2020 and
    2021-2022 shapes.
 5. Email setup (gate H4) and `alerts --test-email`.
-6. Screenshots into `docs/img/`, README results table, fresh-clone rebuild test.
+6. Quant extensions, Phases 7 to 10 (SPEC 8.2.1 and 8.5 to 8.8).
+7. Screenshots into `docs/img/`, README results table, fresh-clone rebuild test (Phase 11).
 
 ### Open questions
 - None blocking. The five unused Next.js starter images in `frontend/public/` (`file.svg`,

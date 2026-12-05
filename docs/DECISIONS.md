@@ -22,3 +22,4 @@ Choices the spec did not settle, with one line of reasoning each (SPEC section 0
 | 2026-12-01 | The backtest scatter in `reports/` is a hand-written SVG instead of a matplotlib PNG. | Avoids a heavy dependency for one chart. |
 | 2026-12-01 | The API allows browser requests from any localhost port, not just 3000. | Next.js moves to another port when 3000 is busy; the API only listens on 127.0.0.1 anyway. |
 | 2026-12-01 | Anchor test replies in `tests/fixtures/llm/anchor_responses.json` are hand-written placeholders until the live run records real ones. | No LLM key yet; the file says so in its `_note`. |
+| 2026-12-05 | Added four pre-registered quant extensions to SPEC (section 2.1, 8.2.1, 8.5 to 8.8) as Phases 7 to 10; polish and proof moved to Phase 11. | Makes the project more quantitative; writing every test down before any real-data run (`reports/` was empty) keeps the results honest. |
