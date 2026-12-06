@@ -40,11 +40,15 @@ def curve(
     run = session.scalar(select(CurvePcaRun).order_by(CurvePcaRun.id.desc()).limit(1))
     if run is None:
         raise HTTPException(404, "No curve PCA yet. Run `python -m marketpulse curve`.")
-    # Running totals show where each factor has taken the curve since 2000.
+    # Running totals of the raw daily moves along each factor: where it has taken the curve
+    # since 2000. The stored scores have the average change removed (SPEC 8.5), so their own
+    # running total always ends at zero; adding the daily drift back undoes that.
+    drift = run.metrics.get("daily_drift") or {}
+    lv, sl, cu = (float(drift.get(k, 0.0)) for k in ("level", "slope", "curvature"))
     totals = [0.0, 0.0, 0.0]
     history: list[FactorPoint] = []
     for f in session.scalars(select(CurveFactor).order_by(CurveFactor.date)):
-        totals = [totals[0] + f.level, totals[1] + f.slope, totals[2] + f.curvature]
+        totals = [totals[0] + f.level + lv, totals[1] + f.slope + sl, totals[2] + f.curvature + cu]
         history.append(
             FactorPoint(date=f.date, level=totals[0], slope=totals[1], curvature=totals[2])
         )

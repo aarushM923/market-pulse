@@ -217,6 +217,12 @@ def analyze_curve(
             "first_day": days[0].isoformat(),
             "last_day": days[-1].isoformat(),
             "top3_share": top3,
+            # Average daily score each factor loses by subtracting the mean change. Adding it
+            # back gives the raw projection, whose running total is where the factor actually
+            # took the curve (the de-meaned scores always sum to zero over the sample).
+            "daily_drift": {
+                f: float(full["mean"] @ full["loadings"][j]) for j, f in enumerate(FACTORS)
+            },
             "sanity_ok": sanity_ok,
             "subsample_end": SUBSAMPLE_END.isoformat(),
             "subsample_cosine": subsample,

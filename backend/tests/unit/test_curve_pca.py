@@ -129,6 +129,11 @@ def test_analyze_curve_recovers_three_factors() -> None:
     assert out["explained"][0] > 0.7
     assert all(c is not None and c > 0.9 for c in m["subsample_cosine"].values())
     assert m["event_tests"] is not None and len(m["event_tests"]) == 6
+    # Scores plus the daily drift add up to the raw projection of the total change.
+    days_, changes = cp.daily_changes(*cp.curve_matrix(series))
+    level = np.array(out["loadings"]["level"])
+    total = float(out["scores"][:, 0].sum()) + len(days_) * m["daily_drift"]["level"]
+    assert total == pytest.approx(float((changes @ level).sum()))
 
 
 def test_failed_sanity_check_skips_event_tests() -> None:

@@ -79,8 +79,24 @@ function SampleTable({ samples }: { samples: Record<string, TaylorSample> }) {
 
 // Rolling 10-year estimates of the response to inflation and to the output gap, with
 // bands of plus or minus two standard errors.
+// Every month from the first window to the last, so skipped windows (mostly the near-zero
+// years) show as a gap instead of being squeezed out of the x-axis.
+function everyMonth(first: string, last: string): string[] {
+  const out: string[] = [];
+  let [y, m] = first.split("-").map(Number);
+  const [ly, lm] = last.split("-").map(Number);
+  while (y < ly || (y === ly && m <= lm)) {
+    out.push(`${y}-${String(m).padStart(2, "0")}-01`);
+    m += 1;
+    if (m > 12) [y, m] = [y + 1, 1];
+  }
+  return out;
+}
+
 function RollingChart({ est }: { est: TaylorEstimate }) {
-  const rows = est.rolling.map((r) => ({
+  const byMonth = new Map(est.rolling.map((r) => [r.window_end, r]));
+  const months = est.rolling.length ? everyMonth(est.rolling[0].window_end, est.rolling[est.rolling.length - 1].window_end) : [];
+  const rows = months.map((month) => byMonth.get(month) ?? { window_end: month, beta: null, beta_se: null, gamma: null, gamma_se: null }).map((r) => ({
     ...r,
     betaBand:
       r.beta !== null && r.beta_se !== null ? ([r.beta - 2 * r.beta_se, r.beta + 2 * r.beta_se] as [number, number]) : undefined,
@@ -98,7 +114,7 @@ function RollingChart({ est }: { est: TaylorEstimate }) {
         <Tooltip formatter={(v: number | number[]) => (Array.isArray(v) ? v.map((x) => fmt(x)).join(" to ") : fmt(v))} />
         <Legend />
         <ReferenceLine y={1.5} stroke="#dc2626" strokeDasharray="4 4" label={{ value: "1993 beta 1.5", fontSize: 11, position: "insideTopRight" }} />
-        <ReferenceLine y={0.5} stroke="#2563eb" strokeDasharray="4 4" label={{ value: "1993 gamma 0.5", fontSize: 11, position: "insideBottomRight" }} />
+        <ReferenceLine y={0.5} stroke="#2563eb" strokeDasharray="4 4" label={{ value: "1993 gamma 0.5", fontSize: 11, position: "insideBottomLeft" }} />
         <Area dataKey="betaBand" name="beta +/- 2 SE" stroke="none" fill="#dc2626" fillOpacity={0.12} isAnimationActive={false} />
         <Area dataKey="gammaBand" name="gamma +/- 2 SE" stroke="none" fill="#2563eb" fillOpacity={0.12} isAnimationActive={false} />
         <Line dataKey="beta" name="beta (inflation)" stroke="#dc2626" dot={false} isAnimationActive={false} />

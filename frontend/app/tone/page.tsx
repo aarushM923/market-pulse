@@ -26,7 +26,7 @@ import { useApi } from "@/lib/useApi";
 
 type DotProps = { cx?: number; cy?: number; payload?: ToneRow };
 
-const DICT_COLOR = "#d97706";
+const DICT_COLOR = "#0d9488"; // teal: distinct from the decision colors
 
 // How the LLM compares with simple word counting (SPEC 8.6).
 function BaselineCard({ b }: { b: ToneBaseline }) {
