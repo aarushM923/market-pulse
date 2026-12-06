@@ -22,6 +22,7 @@ export type ToneRow = {
   rate_decision: "hike" | "cut" | "hold" | "other" | null;
   reason: string | null;
   url: string;
+  dict_score: number | null; // word-count baseline (SPEC 8.6)
 };
 
 export type StatementDetail = {
@@ -35,6 +36,33 @@ export type StatementDetail = {
   rate_decision: string | null;
   reason: string | null;
   model: string | null;
+  dict_score: number | null;
+  dict_terms: Record<string, number> | null;
+};
+
+type Agreement = { agreement: number | null; agree: number; n: number };
+type Prediction = {
+  n: number;
+  r_llm: number | null;
+  r_dict: number | null;
+  difference: number | null;
+  ci_low: number | null;
+  ci_high: number | null;
+  llm_beats_dictionary: boolean | null;
+};
+
+export type ToneBaseline = {
+  id: number;
+  run_at: string;
+  params: { dict_version: string; hawkish: string[]; dovish: string[] };
+  metrics: {
+    statements: number;
+    coverage: { matched: number; share: number | null };
+    spearman: { rho: number | null; p: number | null; n: number };
+    decisions: { hike: number; cut: number; hold: number };
+    sign_agreement: { dictionary: Agreement; llm: Agreement };
+    prediction: { next_day: Prediction; same_day: Prediction };
+  };
 };
 
 export type ToneQuality = {
@@ -192,6 +220,7 @@ export function getSeries(id: string, q: SeriesQuery = {}): Promise<SeriesData> 
 
 export const getTone = () => get<ToneRow[]>("/api/tone");
 export const getToneQuality = () => get<ToneQuality>("/api/tone/quality");
+export const getToneBaseline = () => get<ToneBaseline>("/api/tone/baseline");
 export const getStatement = (id: number) => get<StatementDetail>(`/api/statements/${id}`);
 export const getBacktest = () => get<Backtest>("/api/backtest");
 export const getTaylor = () => get<TaylorRow[]>("/api/taylor");

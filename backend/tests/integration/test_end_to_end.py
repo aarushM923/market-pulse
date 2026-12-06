@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from marketpulse.alerts.curve import run_alerts
 from marketpulse.alerts.notify import ConsoleNotifier
-from marketpulse.analysis import curve_pca, tone
+from marketpulse.analysis import curve_pca, dictionary, tone
 from marketpulse.analysis.backtest import run_backtest
 from marketpulse.analysis.llm import FakeLLM
 from marketpulse.analysis.taylor import run_taylor
@@ -35,6 +35,7 @@ from marketpulse.ingest import fomc, fred
 from marketpulse.models import (
     CurveAlert,
     CurveFactor,
+    DictionaryScore,
     FomcStatement,
     Observation,
     TaylorMonthly,
@@ -151,6 +152,10 @@ def test_full_pipeline(pg_url: str, fixtures_dir: Path) -> None:
         result = run_backtest(s)
         assert result.metrics["next_day"]["n"] == len(pages) - 1
         assert json.dumps(result.rows)  # JSONB round trip
+
+        baseline = dictionary.run_baseline(s)
+        assert s.scalar(select(func.count()).select_from(DictionaryScore)) == len(pages)
+        assert json.dumps(baseline.metrics, allow_nan=False)
 
         curve_run = curve_pca.run_curve(s)
         assert curve_run.metrics["n_days"] > 700  # weekdays 2020-2022, minus the first

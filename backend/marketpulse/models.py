@@ -162,3 +162,29 @@ class CurveFactor(Base):
     level: Mapped[float] = mapped_column(Num)
     slope: Mapped[float] = mapped_column(Num)
     curvature: Mapped[float] = mapped_column(Num)
+
+
+class DictionaryScore(Base):
+    """Word-count tone score for one statement (SPEC 8.6): (hawkish - dovish) / total."""
+
+    __tablename__ = "dictionary_scores"
+    __table_args__ = (UniqueConstraint("statement_id", "dict_version"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    statement_id: Mapped[int] = mapped_column(ForeignKey("fomc_statements.id"))
+    dict_version: Mapped[str] = mapped_column(String(16))
+    hawkish_count: Mapped[int] = mapped_column(Integer)
+    dovish_count: Mapped[int] = mapped_column(Integer)
+    score: Mapped[float] = mapped_column(Num)
+    matched_terms: Mapped[Any] = mapped_column(JsonType)  # {"term": count}
+
+
+class BaselineRun(Base):
+    """One comparison of the dictionary score with the LLM score (SPEC 8.6)."""
+
+    __tablename__ = "baseline_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    params: Mapped[Any] = mapped_column(JsonType)
+    metrics: Mapped[Any] = mapped_column(JsonType)

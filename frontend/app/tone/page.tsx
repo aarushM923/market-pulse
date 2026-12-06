@@ -12,19 +12,96 @@ import {
   YAxis,
 } from "recharts";
 import Card, { Status } from "@/components/Card";
-import { getStatement, getTone, getToneQuality, type StatementDetail, type ToneRow } from "@/lib/api";
-import { DECISION_COLORS, fmt, pct, tickDate } from "@/lib/format";
+import {
+  getStatement,
+  getTone,
+  getToneBaseline,
+  getToneQuality,
+  type StatementDetail,
+  type ToneBaseline,
+  type ToneRow,
+} from "@/lib/api";
+import { DECISION_COLORS, fmt, fmtP, pct, tickDate } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 
 type DotProps = { cx?: number; cy?: number; payload?: ToneRow };
 
+const DICT_COLOR = "#d97706";
+
+// How the LLM compares with simple word counting (SPEC 8.6).
+function BaselineCard({ b }: { b: ToneBaseline }) {
+  const m = b.metrics;
+  const ag = m.sign_agreement;
+  const share = (a: { agreement: number | null; agree: number; n: number }) =>
+    a.agreement === null ? "n/a" : `${pct(a.agreement, 1)} (${a.agree}/${a.n})`;
+  return (
+    <Card
+      title="LLM vs word counting"
+      subtitle={`Pre-registered check: does the LLM beat counting ${b.params.hawkish.length} hawkish and ${b.params.dovish.length} dovish phrases? Same numbers in reports/tone_baseline.md.`}
+    >
+      <ul className="mb-3 space-y-1 text-sm">
+        <li>
+          Statements with at least one listed phrase: {m.coverage.matched} of {m.statements} (
+          {pct(m.coverage.share, 0)})
+        </li>
+        <li>
+          Rank correlation between the two scores: {fmt(m.spearman.rho, 3)} (p {fmtP(m.spearman.p)})
+        </li>
+        <li>
+          Sign matches the actual decision ({m.decisions.hike} hikes, {m.decisions.cut} cuts from
+          FRED): LLM {share(ag.llm)}, word count {share(ag.dictionary)}
+        </li>
+      </ul>
+      <div className="overflow-x-auto">
+        <table className="data">
+          <thead>
+            <tr>
+              <th>Tone shift vs 2-year move</th>
+              <th className="num">n</th>
+              <th className="num">r (LLM)</th>
+              <th className="num">r (word count)</th>
+              <th className="num">Difference</th>
+              <th className="num">95% CI</th>
+              <th>LLM better?</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(["next_day", "same_day"] as const).map((w) => {
+              const c = m.prediction[w];
+              return (
+                <tr key={w}>
+                  <td>{w === "next_day" ? "Next day" : "Same day"}</td>
+                  <td className="num">{c.n}</td>
+                  <td className="num">{fmt(c.r_llm, 3)}</td>
+                  <td className="num">{fmt(c.r_dict, 3)}</td>
+                  <td className="num">{fmt(c.difference, 3)}</td>
+                  <td className="num whitespace-nowrap">
+                    [{fmt(c.ci_low, 3)}, {fmt(c.ci_high, 3)}]
+                  </td>
+                  <td>{c.llm_beats_dictionary === null ? "n/a" : c.llm_beats_dictionary ? "yes" : "no"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
 export default function TonePage() {
   const { data, error, loading } = useApi(
-    async () => ({ rows: await getTone(), quality: await getToneQuality() }),
+    async () => ({
+      rows: await getTone(),
+      quality: await getToneQuality(),
+      // The baseline is optional: the page still works before `marketpulse baseline` has run.
+      baseline: await getToneBaseline().catch(() => null),
+    }),
     [],
   );
   const [selected, setSelected] = useState<StatementDetail | null>(null);
   const [query, setQuery] = useState("");
+  const [showDict, setShowDict] = useState(false);
 
   const detailRef = useRef<HTMLDivElement>(null);
   // Load the statement, show it, and scroll it into view (it sits above the table).
@@ -91,7 +168,10 @@ export default function TonePage() {
                   formatter={(v: number) => fmt(v)}
                   labelFormatter={(l: string) => `Statement ${l}`}
                 />
-                <Line dataKey="score" stroke="#94a3b8" strokeWidth={1} dot={<Dot />} activeDot={false} isAnimationActive={false} />
+                <Line dataKey="score" name="LLM" stroke="#94a3b8" strokeWidth={1} dot={<Dot />} activeDot={false} isAnimationActive={false} />
+                {showDict && (
+                  <Line dataKey="dict_score" name="Word count" stroke={DICT_COLOR} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                )}
               </LineChart>
             </ResponsiveContainer>
             <div className="mt-2 flex flex-wrap gap-4 text-xs">
@@ -104,8 +184,16 @@ export default function TonePage() {
                 Sign agreement with hikes/cuts: {pct(data.quality.sign_agreement, 1)} of{" "}
                 {data.quality.sign_agreement_n}
               </span>
+              {data.rows.some((r) => r.dict_score !== null) && (
+                <label className="flex cursor-pointer items-center gap-1">
+                  <input type="checkbox" checked={showDict} onChange={(e) => setShowDict(e.target.checked)} />
+                  <span style={{ color: DICT_COLOR }}>Show word-count score</span>
+                </label>
+              )}
             </div>
           </Card>
+
+          {data.baseline && <BaselineCard b={data.baseline} />}
 
           <div ref={detailRef} />
           {selected && (
@@ -117,6 +205,16 @@ export default function TonePage() {
                 <span className="font-medium">Reason: </span>
                 {selected.reason}
               </p>
+              {selected.dict_score !== null && (
+                <p className="mb-3 text-sm">
+                  <span className="font-medium" style={{ color: DICT_COLOR }}>
+                    Word-count score {fmt(selected.dict_score)}:
+                  </span>{" "}
+                  {Object.entries(selected.dict_terms ?? {})
+                    .map(([term, n]) => (n > 1 ? `${term} (${n})` : term))
+                    .join(", ") || "no listed phrases"}
+                </p>
+              )}
               <div className="max-h-80 space-y-2 overflow-y-auto text-sm leading-relaxed">
                 {selected.clean_text.split("\n\n").map((p, i) => (
                   <p key={i}>{p}</p>

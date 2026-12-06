@@ -8,9 +8,10 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from marketpulse.analysis.dictionary import DICT_VERSION
 from marketpulse.analysis.tone import PROMPT_VERSION, primary_scores, quality_report
 from marketpulse.api.deps import get_session
-from marketpulse.models import FomcStatement, ToneScore
+from marketpulse.models import BaselineRun, DictionaryScore, FomcStatement, ToneScore
 
 router = APIRouter(tags=["tone"])
 
@@ -24,6 +25,7 @@ class ToneRow(BaseModel):
     rate_decision: str | None
     reason: str | None
     url: str
+    dict_score: float | None = None  # word-count baseline (SPEC 8.6), once computed
 
 
 class StatementDetail(BaseModel):
@@ -37,10 +39,20 @@ class StatementDetail(BaseModel):
     rate_decision: str | None
     reason: str | None
     model: str | None
+    dict_score: float | None = None
+    dict_terms: dict[str, int] | None = None
+
+
+def dictionary_scores(session: Session) -> dict[int, DictionaryScore]:
+    rows = session.scalars(
+        select(DictionaryScore).where(DictionaryScore.dict_version == DICT_VERSION)
+    )
+    return {d.statement_id: d for d in rows}
 
 
 @router.get("/tone", response_model=list[ToneRow])
 def list_tone(session: Annotated[Session, Depends(get_session)]) -> list[ToneRow]:
+    words = dictionary_scores(session)
     return [
         ToneRow(
             statement_id=s.id,
@@ -51,6 +63,7 @@ def list_tone(session: Annotated[Session, Depends(get_session)]) -> list[ToneRow
             rate_decision=t.rate_decision,
             reason=t.reason,
             url=s.url,
+            dict_score=words[s.id].score if s.id in words else None,
         )
         for s, t in primary_scores(session)
     ]
@@ -59,6 +72,14 @@ def list_tone(session: Annotated[Session, Depends(get_session)]) -> list[ToneRow
 @router.get("/tone/quality")
 def tone_quality(session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]:
     return quality_report(session)
+
+
+@router.get("/tone/baseline")
+def tone_baseline(session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]:
+    run = session.scalar(select(BaselineRun).order_by(BaselineRun.id.desc()).limit(1))
+    if run is None:
+        raise HTTPException(404, "No baseline yet. Run `python -m marketpulse baseline`.")
+    return {"id": run.id, "run_at": run.run_at, "params": run.params, "metrics": run.metrics}
 
 
 @router.get("/statements/{statement_id}", response_model=StatementDetail)
@@ -76,6 +97,11 @@ def get_statement(
             ToneScore.status == "ok",
         )
     )
+    words = session.scalar(
+        select(DictionaryScore).where(
+            DictionaryScore.statement_id == st.id, DictionaryScore.dict_version == DICT_VERSION
+        )
+    )
     return StatementDetail(
         id=st.id,
         meeting_date=st.meeting_date,
@@ -87,4 +113,6 @@ def get_statement(
         rate_decision=score.rate_decision if score else None,
         reason=score.reason if score else None,
         model=score.model if score else None,
+        dict_score=words.score if words else None,
+        dict_terms=words.matched_terms if words else None,
     )

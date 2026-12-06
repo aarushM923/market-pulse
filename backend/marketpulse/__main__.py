@@ -8,6 +8,7 @@ score --report          sign agreement and sanity anchors
 backtest                run the tone-vs-yield backtest and write reports/backtest.md
 taylor                  rebuild the monthly Taylor rule table
 curve                   yield-curve PCA and its tone tests, writes reports/curve_pca.md
+baseline                word-count tone scores vs the LLM, writes reports/tone_baseline.md
 alerts [--dry-run] [--test-email]
 update [--dry-run]      everything above that is safe to run daily
 """
@@ -123,6 +124,19 @@ def cmd_curve(stop_on_failure: bool = True) -> None:
         sys.exit("Stopping: the explained-variance sanity check failed (SPEC 8.5).")
 
 
+def cmd_baseline() -> None:
+    from marketpulse.analysis.dictionary import run_baseline, write_baseline_report
+
+    with session_scope() as s:
+        run = run_baseline(s)
+        path = write_baseline_report(run)
+        m = run.metrics
+    print(
+        f"{m['statements']} statements scored with the word lists; "
+        f"{m['coverage']['matched']} matched at least one phrase. Report written to {path}"
+    )
+
+
 def cmd_alerts(args: argparse.Namespace) -> None:
     from marketpulse.alerts.curve import format_email, run_alerts
     from marketpulse.alerts.notify import make_notifier
@@ -157,6 +171,7 @@ def cmd_update(args: argparse.Namespace) -> None:
         print("No tone scores yet: run `python -m marketpulse score --dry-run` first (gate H3).")
     cmd_taylor()
     cmd_curve(stop_on_failure=False)  # a failed check is printed, but alerts still run
+    cmd_baseline()
     cmd_alerts(argparse.Namespace(dry_run=args.dry_run, test_email=False))
 
 
@@ -175,6 +190,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("backtest")
     sub.add_parser("taylor")
     sub.add_parser("curve")
+    sub.add_parser("baseline")
     al = sub.add_parser("alerts")
     al.add_argument("--dry-run", action="store_true")
     al.add_argument("--test-email", action="store_true")
@@ -193,6 +209,8 @@ def main(argv: list[str] | None = None) -> None:
         cmd_taylor()
     elif args.command == "curve":
         cmd_curve()
+    elif args.command == "baseline":
+        cmd_baseline()
     elif args.command == "alerts":
         cmd_alerts(args)
     elif args.command == "update":
