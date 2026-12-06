@@ -20,6 +20,7 @@ from marketpulse.models import (
     FomcStatement,
     Observation,
     Series,
+    TaylorEstimate,
     TaylorMonthly,
     ToneScore,
 )
@@ -101,6 +102,29 @@ def seed(session: Session) -> None:
                 date=D(2022, 7, 5), spread_bps=-5.0, change_bps=-11.0, kind="big_move,inversion"
             ),
             CurveAlert(date=D(2008, 10, 8), spread_bps=150.0, change_bps=20.0, kind="big_move"),
+        ]
+    )
+    lr = {
+        "alpha": {"estimate": 1.0, "se": 0.1},
+        "beta": {"estimate": 1.5, "se": 0.2},
+        "gamma": {"estimate": 0.5, "se": 0.1},
+    }
+    reduced = {"rho": {"estimate": 0.9, "se": 0.01, "p": 0.0}}
+    session.add_all(
+        [
+            TaylorEstimate(
+                sample="ex_zlb",
+                params={},
+                coefficients={"reduced": reduced, "long_run": lr},
+                metrics={"n": 200},
+            ),
+            TaylorEstimate(
+                sample="rolling",
+                window_end=D(2020, 1, 1),
+                params={},
+                coefficients={"reduced": reduced, "long_run": None},
+                metrics={"n": 90},
+            ),
         ]
     )
     run = CurvePcaRun(
@@ -229,5 +253,26 @@ def test_curve_404_when_empty(engine: Engine) -> None:
     try:
         assert TestClient(app).get("/api/curve").status_code == 404
         assert TestClient(app).get("/api/tone/baseline").status_code == 404
+        assert TestClient(app).get("/api/taylor/estimate").status_code == 404
     finally:
         app.dependency_overrides.clear()
+
+
+def test_taylor_estimate(client: TestClient) -> None:
+    body = client.get("/api/taylor/estimate").json()
+    assert body["samples"]["ex_zlb"]["n"] == 200
+    assert body["rolling"] == [
+        {
+            "window_end": "2020-01-01",
+            "n": 90,
+            "rho": 0.9,
+            "rho_se": 0.01,
+            "beta": None,  # rho >= 1 in that window would leave no long-run rule
+            "beta_se": None,
+            "gamma": None,
+            "gamma_se": None,
+        }
+    ]
+    # June 2022: pi 4.8, u 3.6, u* 4.4, so x = 2 x 0.8 = 1.6.
+    # Implied = 1.0 + 1.5 x 4.8 + 0.5 x 1.6 = 1.0 + 7.2 + 0.8 = 9.0
+    assert body["implied"][0]["implied"] == pytest.approx(9.0)

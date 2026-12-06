@@ -7,6 +7,7 @@ score --stability       rescore 25 statements 3 times and report the run-to-run 
 score --report          sign agreement and sanity anchors
 backtest                run the tone-vs-yield backtest and write reports/backtest.md
 taylor                  rebuild the monthly Taylor rule table
+taylor-estimate         estimate the Fed's actual rule, writes reports/taylor_estimate.md
 curve                   yield-curve PCA and its tone tests, writes reports/curve_pca.md
 baseline                word-count tone scores vs the LLM, writes reports/tone_baseline.md
 alerts [--dry-run] [--test-email]
@@ -109,6 +110,18 @@ def cmd_taylor() -> None:
         )
 
 
+def cmd_taylor_estimate() -> None:
+    from marketpulse.analysis.taylor_estimate import run_taylor_estimate, write_taylor_report
+
+    with session_scope() as s:
+        result = run_taylor_estimate(s)
+    path = write_taylor_report(result)
+    lr = result["samples"]["ex_zlb"]["long_run"]
+    beta = f"{lr['beta']['estimate']:.2f}" if lr else "undefined"
+    print(f"Estimated beta (response to inflation) without near-zero months: {beta}.")
+    print(f"{len(result['rolling'])} rolling windows. Report written to {path}")
+
+
 def cmd_curve(stop_on_failure: bool = True) -> None:
     from marketpulse.analysis.curve_pca import run_curve, write_curve_report
 
@@ -170,6 +183,7 @@ def cmd_update(args: argparse.Namespace) -> None:
     else:
         print("No tone scores yet: run `python -m marketpulse score --dry-run` first (gate H3).")
     cmd_taylor()
+    cmd_taylor_estimate()
     cmd_curve(stop_on_failure=False)  # a failed check is printed, but alerts still run
     cmd_baseline()
     cmd_alerts(argparse.Namespace(dry_run=args.dry_run, test_email=False))
@@ -189,6 +203,7 @@ def main(argv: list[str] | None = None) -> None:
     sc.add_argument("--report", action="store_true")
     sub.add_parser("backtest")
     sub.add_parser("taylor")
+    sub.add_parser("taylor-estimate")
     sub.add_parser("curve")
     sub.add_parser("baseline")
     al = sub.add_parser("alerts")
@@ -207,6 +222,8 @@ def main(argv: list[str] | None = None) -> None:
         cmd_backtest()
     elif args.command == "taylor":
         cmd_taylor()
+    elif args.command == "taylor-estimate":
+        cmd_taylor_estimate()
     elif args.command == "curve":
         cmd_curve()
     elif args.command == "baseline":
