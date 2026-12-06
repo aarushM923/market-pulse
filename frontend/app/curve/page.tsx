@@ -111,7 +111,7 @@ export default function CurvePage() {
 
       <Card
         title="Factor history"
-        subtitle="Running total of daily factor scores, in bps"
+        subtitle="Running total of each pattern's daily moves since the first day, in bps: where it has taken the curve"
         latest={last ? { label: `level ${fmt(last.level, 0)}, slope ${fmt(last.slope, 0)}`, date: last.date } : null}
       >
         <ResponsiveContainer width="100%" height={340}>

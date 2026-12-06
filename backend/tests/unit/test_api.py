@@ -5,7 +5,7 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from marketpulse.api.deps import get_session
@@ -242,6 +242,17 @@ def test_curve_history_is_a_running_total(client: TestClient) -> None:
     # Thinning keeps every 2nd point plus the last one.
     thin = client.get("/api/curve?max_points=10").json()["history"]
     assert len(thin) == 3
+
+
+def test_curve_history_adds_back_the_daily_drift(client: TestClient, engine: Engine) -> None:
+    with Session(engine) as s:
+        run = s.scalar(select(CurvePcaRun))
+        assert run is not None
+        run.metrics = {**run.metrics, "daily_drift": {"level": 0.5, "slope": 0.0, "curvature": 0.0}}
+        s.commit()
+    # Level scores 2.0, -0.5, 1.0 plus 0.5 each day: 2.5, 0.0, 1.5 -> totals 2.5, 2.5, 4.0.
+    body = client.get("/api/curve").json()
+    assert [h["level"] for h in body["history"]] == [2.5, 2.5, 4.0]
 
 
 def test_curve_404_when_empty(engine: Engine) -> None:
