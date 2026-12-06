@@ -24,6 +24,8 @@ what was known on each date.
 | UNRATE | Unemployment rate | percent |
 | PAYEMS | Nonfarm payroll employment | thousands |
 | NROU | CBO estimate of the natural rate of unemployment | percent, quarterly |
+| DGS3MO, DGS6MO, DGS1, DGS3, DGS5, DGS7, DGS20 | More Treasury maturities, for the curve PCA (section 6) | percent |
+| DFEDTAR | Fed funds target rate before ranges began (until Dec 15 2008), for the actual decisions in section 7 | percent |
 
 **Derived dashboard numbers** (`backend/marketpulse/api/routes/dashboard.py`)
 - Year-over-year inflation = 100 x (index this month / index 12 months earlier - 1).
@@ -111,6 +113,36 @@ The test suite checks the code on synthetic data with a known answer (true corre
 **Results:** pending tone scores. They will appear on the Backtest page and in
 `reports/backtest.md`, reported as they are, including a near-zero next-day correlation.
 
+### 3.1 Robustness tests (Q1, pre-registered 2026-12-05)
+
+`backend/marketpulse/analysis/stats.py`, used by `backtest.py`. Written into SPEC 8.2.1
+before any real-data run, so none of them could be picked to flatter the result.
+
+- **Newey-West standard error.** The ordinary p-value for the slope assumes each meeting is
+  independent. Fed tone is sticky (a hawkish meeting tends to follow a hawkish meeting), so
+  errors can be correlated, which makes ordinary standard errors too small. Newey-West adds
+  the cross-products of residuals up to L meetings apart, with weights that shrink with
+  distance (1 - l/(L+1), the Bartlett kernel). L = floor(4 (n/100)^(2/9)), which is 4 for
+  200 to 272 meetings. Worked example from the tests: residuals (-2, 0, -1, 3) around a mean
+  give variance 14/16 = 0.875 with no lags and 11/16 = 0.6875 with one lag.
+- **Permutation test.** Shuffle the tone shifts 10,000 times (seed 42), keeping the yield
+  moves where they are. Any link between the two is destroyed, so the shuffled correlations
+  show what chance alone produces. p = (1 + shuffles at least as extreme) / 10,001. It makes
+  no assumption about the shape of the data. Its limitation: shuffling also breaks the
+  ordering in time, so it assumes meetings are exchangeable.
+- **Holm correction.** We run 8 Pearson tests (2 windows x 4 samples). With 8 tries, one can
+  look significant by luck. Holm sorts the p-values, multiplies the smallest by 8, the next
+  by 7, and so on, never letting a later one drop below an earlier one. Example from the
+  tests: (0.01, 0.04, 0.03) becomes (0.03, 0.06, 0.06). Only adjusted values below 0.05 are
+  called significant.
+- **Out-of-sample test.** Fit the intercept and slope on meetings up to 2014, then predict
+  2015 onward with those fixed numbers. Out-of-sample R squared compares the squared errors
+  with those of always guessing the 2000-2014 average move: above 0 means tone helped.
+  Example from the tests: errors of 2 against 10 give 1 - 2/10 = 0.8. The 2014/2015 split
+  was fixed in advance.
+
+Each formula is checked against statsmodels in the tests.
+
 ## 4. Taylor rule (R4)
 
 `backend/marketpulse/analysis/taylor.py`. The 1993 Taylor rule gives the policy rate the
@@ -145,7 +177,86 @@ Expected shape to check once real data is loaded: far above the actual rate in 2
 - History from 2000 is backfilled and shown on the dashboard. The first run marks history as
   already notified; later runs email only new alert dates, newest first, at most 3 per run.
 
-## 6. Limitations
+## 6. Yield-curve factors (Q2, pre-registered 2026-12-05)
+
+`backend/marketpulse/analysis/curve_pca.py`. Nine Treasury yields (3 months to 20 years)
+mostly move together. Principal component analysis (PCA) finds the few patterns behind
+their daily moves:
+
+1. Keep days where all nine yields exist; take each day's change in bps.
+2. Build the 9 x 9 covariance matrix of those changes. Its eigenvectors are the patterns
+   ("loadings"); each eigenvalue divided by their total is the share of movement explained.
+   Worked example: the matrix [[4, 2], [2, 4]] has eigenvalues 6 and 2, so the first pattern
+   explains 75%.
+3. Fix each pattern's sign so charts are stable: level has positive loadings, slope is
+   higher at 20 years than at 3 months, curvature is higher at 5 years than at the ends.
+4. A day's score on a pattern = loadings . (that day's changes - average changes).
+
+Typically the first three are **level** (the whole curve shifts), **slope** (short and long
+rates move apart) and **curvature** (the middle moves against the ends). If together they
+explain less than 90%, the run stops and asks for a data check.
+
+The loadings use the whole sample, so they are built partly from later data. That is fine
+for describing how the curve moves (we do not forecast with them); as a check, the PCA is
+refitted on 2000-2014 alone and the cosine similarity with the full-sample loadings is
+reported (1 means identical).
+
+**Tone test:** the tone shift against each pattern's score on the statement day and the next
+curve day: 6 tests, with Pearson r, a Newey-West slope test and a Holm correction over the 6.
+
+The history chart is the running total of each pattern's raw daily moves (score plus its
+average), so it shows where each pattern has taken the curve. See DECISIONS for why.
+
+## 7. Dictionary baseline for tone (Q3, pre-registered 2026-12-05)
+
+`backend/marketpulse/analysis/dictionary.py`. Does the LLM add anything beyond counting
+words? 15 hawkish phrases (for example "tighten*", "inflation pressures") and 17 dovish ones
+(for example "downside risks", "weak*") were fixed in the spec before any score existed.
+
+- Matching is case-insensitive and whole-word: "ease" does not match "release" or "eased";
+  "weak*" matches weak, weaker, weakness.
+- Score = (hawkish - dovish) / (hawkish + dovish), 0 if nothing matched. Example: 3 hawkish
+  and 1 dovish give 0.5.
+- **Actual decision**, independent of the LLM: the fed funds target on FRED (DFEDTAR until
+  2008-12-15, then the top of the range, DFEDTARU) on the last date before the statement
+  against the first date after it. Up is a hike, down is a cut.
+
+Four comparisons: how many statements contain any listed phrase; the rank correlation
+between the two scores; how often each score's sign matches actual hikes and cuts; and
+which tone shift correlates better with the 2-year yield, with a 95% interval for the
+difference from 2,000 paired bootstrap resamples. If that interval contains 0, the LLM did
+not beat word counting.
+
+## 8. Estimated Taylor rule (Q4, pre-registered 2026-12-05)
+
+`backend/marketpulse/analysis/taylor_estimate.py`. Instead of the 1993 weights, estimate how
+the Fed actually behaved, allowing for the fact that it moves rates gradually:
+
+    i_t = rho i_(t-1) + (1 - rho)(alpha + beta pi_t + gamma x_t) + e_t
+
+rho (smoothing) is how much of last month's rate carries over. alpha + beta pi + gamma x is
+the rate the Fed is moving toward. Multiplying out gives an ordinary regression,
+i_t = c + rho i_(t-1) + b_pi pi_t + b_x x_t, so beta = b_pi / (1 - rho) and likewise for
+alpha and gamma. Example: rho = 0.8 and b_pi = 0.3 give beta = 1.5, the 1993 value.
+**beta above 1** is the Taylor principle: real rates rise when inflation rises.
+
+- **Standard errors:** Newey-West for the regression (monthly errors are correlated); the
+  delta method for alpha, beta and gamma, because they are ratios and inherit rho's
+  uncertainty. Worked example in the tests: with Var(rho) = 0.01 and Var(b_pi) = 0.0004, the
+  standard error of beta is sqrt(7.5^2 x 0.01 + 5^2 x 0.0004) = 0.757.
+- **Zero lower bound:** months with the rate below 0.25% are dropped from the primary
+  sample. The rate could not go lower, so including them would understate how much the Fed
+  wanted to cut. The "all months" estimate is reported too.
+- **Samples:** all months; without near-zero months (primary); each chair; and rolling
+  10-year windows with at least 60 usable months. Chair samples under 36 months are labelled
+  "too few months to trust" (likely Bernanke and Yellen, whose terms were mostly near zero).
+- If rho comes out at 1 or more, the rate never settles and the long-run rule is reported as
+  undefined rather than as a number.
+
+The code is checked on 2,000 months of data generated with known values (rho 0.85,
+alpha 1, beta 1.5, gamma 0.5); it recovers each within 0.1.
+
+## 9. Limitations
 - **Look-ahead bias:** the LLM was trained on text written after most of these statements
   and may "know" what followed. The date is withheld and the prompt forbids hindsight, but
   this cannot be fully removed.
@@ -155,3 +266,9 @@ Expected shape to check once real data is loaded: far above the actual rate in 2
   the afternoon of the statement are invisible.
 - **Revised data:** FRED history is the latest vintage, not what investors saw at the time.
 - **Taylor rule parameters** (r* = 2, weights 0.5) are one standard choice among many.
+- **Estimated Taylor rule** uses revised data, not what the Fed saw at the time (Orphanides,
+  2001); dropping near-zero months leaves gaps; rolling windows overlap, so neighbouring
+  estimates are not independent.
+- **Word lists** are short and fixed; they miss context ("removal of accommodation" contains
+  no listed dovish word, for instance). That is the point of a baseline, not a flaw to fix
+  after seeing results.

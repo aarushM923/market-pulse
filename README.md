@@ -5,16 +5,19 @@ the Federal Reserve and interest rates. It pulls interest rate, inflation and jo
 FRED, uses an LLM to rate whether each Fed statement since 2000 leans toward raising or
 cutting rates, tests whether shifts in that tone predict the next day's move in the 2-year
 Treasury yield, compares the Fed's actual rate with the Taylor rule, and alerts me by email
-when the gap between 2-year and 10-year yields moves sharply. It is a research and tracking
-tool: it gives no buy or sell signals.
+when the gap between 2-year and 10-year yields moves sharply. Four extra analyses, each
+written down before any real result existed, check those findings harder: robust
+statistics for the backtest, the yield curve's level, slope and curvature, a word-count
+baseline for the LLM, and the Taylor rule the Fed actually followed. It is a research and
+tracking tool: it gives no buy or sell signals.
 
 ## Screenshots
 
-Screenshots of all five pages go in `docs/img/` after the first live data load.
+Screenshots of all six pages go in `docs/img/` after the first live data load.
 
-| Dashboard | Fed tone | Backtest | Taylor rule | Alerts |
-| --- | --- | --- | --- | --- |
-| `docs/img/dashboard.png` | `docs/img/tone.png` | `docs/img/backtest.png` | `docs/img/taylor.png` | `docs/img/alerts.png` |
+| Dashboard | Fed tone | Backtest | Taylor rule | Yield curve | Alerts |
+| --- | --- | --- | --- | --- | --- |
+| `docs/img/dashboard.png` | `docs/img/tone.png` | `docs/img/backtest.png` | `docs/img/taylor.png` | `docs/img/curve.png` | `docs/img/alerts.png` |
 
 ## Setup on a Mac
 
@@ -44,7 +47,8 @@ Screenshots of all five pages go in `docs/img/` after the first live data load.
    make dev
    ```
 6. **Load data** (in a second terminal). Downloads FRED series and Fed statements, rebuilds
-   the Taylor rule table and checks for curve alerts.
+   the Taylor rule table and its estimated version, runs the yield-curve PCA and the
+   word-count baseline, and checks for curve alerts.
    ```bash
    make update
    ```
@@ -85,10 +89,11 @@ Screenshots of all five pages go in `docs/img/` after the first live data load.
 
 Full plain-English detail for every number is in [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
-**Dashboard (FRED data).** Eleven FRED series: 2-year and 10-year Treasury yields, the
+**Dashboard (FRED data).** Nineteen FRED series. The dashboard shows 2-year and 10-year Treasury yields, the
 effective fed funds rate and its target range, CPI and core PCE (shown as year-over-year %),
 unemployment, monthly payroll change, the 10-year minus 2-year spread, and the CBO natural
-rate of unemployment. The client keeps to FRED's rate limit, retries failures, stores
+rate of unemployment; seven more Treasury maturities and the pre-2008 target rate feed the
+extensions below. The client keeps to FRED's rate limit, retries failures, stores
 missing values as empty rather than zero, and re-fetches the last 60 days on each update to
 pick up revisions.
 
@@ -124,6 +129,24 @@ The rule is not floored at zero.
 uninversion). All history since 2000 is shown on the dashboard; only new alerts are emailed,
 at most 3 per run.
 
+### Quant extensions (pre-registered)
+
+All four were written into [SPEC.md](SPEC.md) (sections 2.1 and 8.2.1 to 8.8) on 2026-12-05,
+before the backtest or tone scoring had run on real data, so none could be chosen to
+flatter the results. Every one uses free FRED data and no LLM calls.
+
+- **Robust backtest statistics.** Newey-West standard errors (tone is sticky from meeting to
+  meeting), a 10,000-shuffle permutation test, a Holm correction for running 8 tests, and an
+  out-of-sample test: fit on 2000-2014, predict 2015 onward.
+- **Yield-curve factors** (Yield curve page). PCA on daily moves in nine maturities finds the
+  level, slope and curvature patterns, then tests which of them Fed tone moves.
+- **Word-count baseline** (Fed tone page). Fixed lists of hawkish and dovish phrases give a
+  second tone score. It is compared with the LLM on agreement, on actual hikes and cuts from
+  FRED, and on how well each predicts the 2-year yield.
+- **Estimated Taylor rule** (Taylor rule page). A regression with interest-rate smoothing
+  estimates how strongly the Fed really responded to inflation and unemployment, without the
+  near-zero years, for each chair, and in rolling 10-year windows.
+
 ## Backtest results
 
 The results table and a short interpretation are written here after the first scoring run.
@@ -139,20 +162,25 @@ The full report is generated at [reports/backtest.md](reports/backtest.md).
 - **LLM judgment is not ground truth:** the score is one model's reading of the text. The
   checks show it is consistent, not that it is correct.
 - **Revised data:** FRED history is the latest vintage, not what was known at the time.
+- **Estimated Taylor rule:** months with rates near zero are left out, and the Bernanke and
+  Yellen samples are too short to trust on their own.
 
 ## Project structure
 
 ```
 backend/marketpulse/
-  __main__.py        command line: ingest, score, backtest, taylor, alerts, update
+  __main__.py        command line: ingest, score, backtest, taylor, taylor-estimate, curve,
+                     baseline, alerts, update
   config.py, db.py, models.py
   ingest/fred.py     FRED client          ingest/fomc.py    statement scraper
   analysis/llm.py    LLM providers        analysis/tone.py  tone scoring and checks
   analysis/backtest.py, analysis/report.py, analysis/taylor.py
+  analysis/stats.py  Newey-West, permutation test, Holm (hand-written, checked against statsmodels)
+  analysis/curve_pca.py, analysis/dictionary.py, analysis/taylor_estimate.py
   alerts/curve.py    2s10s detection      alerts/notify.py  console, SMTP, Resend
   api/               FastAPI app and one route file per page
 backend/tests/       unit, API and integration tests with saved fixtures
-frontend/app/        Next.js pages: /, /tone, /backtest, /taylor, /alerts
+frontend/app/        Next.js pages: /, /tone, /backtest, /taylor, /curve, /alerts
 docs/                PROGRESS, DECISIONS, METHODOLOGY, INTERVIEW_NOTES
 ops/                 launchd job
 ```
