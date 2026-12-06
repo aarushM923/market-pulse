@@ -12,9 +12,11 @@ from marketpulse.api.deps import get_session
 from marketpulse.api.main import app
 from marketpulse.models import (
     BacktestResult,
+    BaselineRun,
     CurveAlert,
     CurveFactor,
     CurvePcaRun,
+    DictionaryScore,
     FomcStatement,
     Observation,
     Series,
@@ -63,6 +65,17 @@ def seed(session: Session) -> None:
             reason="Raised rates.",
         )
     )
+    session.add(
+        DictionaryScore(
+            statement_id=st.id,
+            dict_version="dict_v1",
+            hawkish_count=1,
+            dovish_count=0,
+            score=1.0,
+            matched_terms={"further increases": 1},
+        )
+    )
+    session.add(BaselineRun(params={"dict_version": "dict_v1"}, metrics={"statements": 1}))
     session.add(
         BacktestResult(
             params={"model": "fake"},
@@ -161,6 +174,10 @@ def test_tone_list_detail_and_quality(client: TestClient) -> None:
     assert client.get("/api/statements/999").status_code == 404
     quality = client.get("/api/tone/quality").json()
     assert quality["sign_agreement"] == 1.0 and quality["anchors"]["jun_2022_above_plus_0.5"]
+    # Word-count baseline (SPEC 8.6) alongside the LLM score.
+    assert rows[0]["dict_score"] == 1.0
+    assert detail["dict_score"] == 1.0 and detail["dict_terms"] == {"further increases": 1}
+    assert client.get("/api/tone/baseline").json()["metrics"] == {"statements": 1}
 
 
 def test_backtest(client: TestClient) -> None:
@@ -211,5 +228,6 @@ def test_curve_404_when_empty(engine: Engine) -> None:
     app.dependency_overrides[get_session] = override
     try:
         assert TestClient(app).get("/api/curve").status_code == 404
+        assert TestClient(app).get("/api/tone/baseline").status_code == 404
     finally:
         app.dependency_overrides.clear()

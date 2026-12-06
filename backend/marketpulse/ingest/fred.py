@@ -49,6 +49,8 @@ SERIES_IDS: tuple[str, ...] = (
     "DGS5",
     "DGS7",
     "DGS20",
+    # Fed funds target before ranges began (until Dec 15 2008): actual decisions (SPEC 8.6).
+    "DFEDTAR",
 )
 
 
