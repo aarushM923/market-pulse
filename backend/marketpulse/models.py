@@ -188,3 +188,18 @@ class BaselineRun(Base):
     run_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     params: Mapped[Any] = mapped_column(JsonType)
     metrics: Mapped[Any] = mapped_column(JsonType)
+
+
+class TaylorEstimate(Base):
+    """One estimated Taylor rule (SPEC 8.7) for one sample: full, ex_zlb, a chair, or one
+    rolling window (window_end set). Rebuilt in full on every run."""
+
+    __tablename__ = "taylor_estimates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    sample: Mapped[str] = mapped_column(String(16))
+    window_end: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
+    params: Mapped[Any] = mapped_column(JsonType)
+    coefficients: Mapped[Any] = mapped_column(JsonType)
+    metrics: Mapped[Any] = mapped_column(JsonType)

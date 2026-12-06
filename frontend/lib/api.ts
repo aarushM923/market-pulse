@@ -153,6 +153,36 @@ export type TaylorRow = {
   gap: number | null;
 };
 
+type Est = { estimate: number; se: number };
+
+export type TaylorSample = {
+  n: number;
+  first_month: string | null;
+  last_month: string | null;
+  too_few_months: boolean;
+  undefined: boolean;
+  rho_in_expected_range: boolean | null;
+  r2: number | null;
+  reduced: Record<"c" | "rho" | "b_pi" | "b_x", Est & { p: number | null }> | null;
+  long_run: Record<"alpha" | "beta" | "gamma", Est> | null;
+};
+
+export type TaylorEstimate = {
+  run_at: string;
+  samples: Record<string, TaylorSample>;
+  rolling: {
+    window_end: string;
+    n: number;
+    rho: number | null;
+    rho_se: number | null;
+    beta: number | null;
+    beta_se: number | null;
+    gamma: number | null;
+    gamma_se: number | null;
+  }[];
+  implied: { month: string; implied: number | null }[];
+};
+
 export type AlertRow = {
   date: string;
   spread_bps: number;
@@ -224,6 +254,7 @@ export const getToneBaseline = () => get<ToneBaseline>("/api/tone/baseline");
 export const getStatement = (id: number) => get<StatementDetail>(`/api/statements/${id}`);
 export const getBacktest = () => get<Backtest>("/api/backtest");
 export const getTaylor = () => get<TaylorRow[]>("/api/taylor");
+export const getTaylorEstimate = () => get<TaylorEstimate>("/api/taylor/estimate");
 export const getCurve = () => get<Curve>("/api/curve");
 
 export function getAlerts(q: { kind?: string; start?: string; end?: string } = {}) {

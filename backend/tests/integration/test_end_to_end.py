@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from marketpulse.alerts.curve import run_alerts
 from marketpulse.alerts.notify import ConsoleNotifier
-from marketpulse.analysis import curve_pca, dictionary, tone
+from marketpulse.analysis import curve_pca, dictionary, taylor_estimate, tone
 from marketpulse.analysis.backtest import run_backtest
 from marketpulse.analysis.llm import FakeLLM
 from marketpulse.analysis.taylor import run_taylor
@@ -38,6 +38,7 @@ from marketpulse.models import (
     DictionaryScore,
     FomcStatement,
     Observation,
+    TaylorEstimate,
     TaylorMonthly,
     ToneScore,
 )
@@ -166,6 +167,12 @@ def test_full_pipeline(pg_url: str, fixtures_dir: Path) -> None:
 
         rows = run_taylor(s)
         assert rows and s.scalar(select(func.count()).select_from(TaylorMonthly)) == len(rows)
+
+        # The synthetic rates never move, so no sample can be fitted; it must still store
+        # the six samples with empty coefficients and no rolling windows (too few months).
+        estimate = taylor_estimate.run_taylor_estimate(s)
+        assert estimate["samples"]["full"]["reduced"] is None and estimate["rolling"] == []
+        assert s.scalar(select(func.count()).select_from(TaylorEstimate)) == 6
 
         out = run_alerts(s, ConsoleNotifier(), "http://localhost:3000")
         assert out["new"] == 0  # first run is the backfill
