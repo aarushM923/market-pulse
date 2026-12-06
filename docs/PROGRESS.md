@@ -2,6 +2,35 @@
 
 Running log: what is done, what is next, open questions. Newest first.
 
+## 2026-12-05 (later): code complete for Phases 7 to 10; waiting on gates H1 and H2
+
+### Done
+- **Phase 7 code (Q1):** `analysis/stats.py` with hand-written OLS, Newey-West, permutation
+  test and Holm; the backtest now reports all four robustness tests and the out-of-sample
+  result in `reports/backtest.md` and on the Backtest page.
+- **Phase 8 code (Q2):** seven more Treasury maturities in the FRED ingest; `curve_pca.py`,
+  `python -m marketpulse curve`, tables `curve_pca_runs` and `curve_factors` (migration
+  0002), `reports/curve_pca.md`, and a new Yield curve page.
+- **Phase 9 code (Q3):** DFEDTAR in the ingest; `dictionary.py` with the SPEC word lists,
+  `python -m marketpulse baseline`, tables `dictionary_scores` and `baseline_runs`
+  (migration 0003), `reports/tone_baseline.md`, and a word-count line, matched phrases and
+  comparison card on the Fed tone page.
+- **Phase 10 code (Q4):** `taylor_estimate.py`, `python -m marketpulse taylor-estimate`,
+  table `taylor_estimates` (migration 0004), `reports/taylor_estimate.md`, and an estimated
+  rule line, per-chair table and rolling chart on the Taylor rule page.
+- `make update` now also runs the estimated Taylor rule, the curve PCA and the baseline.
+- 152 backend tests pass (plus the Postgres end-to-end test in CI, which now covers all
+  three new commands). Each formula has a hand-checked test; Newey-West, Holm and PCA are
+  also cross-checked against statsmodels and numpy.
+- Looked at every new page in a browser against a throwaway SQLite database of made-up
+  data (kept outside the repo). That found and fixed two display problems: the factor
+  history always ended at zero (see DECISIONS), and the rolling Taylor chart hid the
+  near-zero years instead of leaving a gap.
+
+### Acceptance still pending real data
+Phases 7 to 10 accept on real data (SPEC 9), so they wait for Phases 1 to 6, which wait for
+gates H1 (API keys) and H2 (Docker).
+
 ## 2026-12-05: four quant extensions pre-registered in SPEC
 
 - Added Q1 to Q4 to SPEC (section 2.1): robust backtest statistics (Newey-West, permutation
@@ -103,7 +132,8 @@ because the unscheduled March 15 meeting replaced March 17-18.
 4. `backtest` and confirm the report matches the page; `taylor` and check the 2009, 2020 and
    2021-2022 shapes.
 5. Email setup (gate H4) and `alerts --test-email`.
-6. Quant extensions, Phases 7 to 10 (SPEC 8.2.1 and 8.5 to 8.8).
+6. `taylor-estimate`, `curve` and `baseline` on real data (code done); check the curve
+   sanity numbers, the rolling Taylor windows, and that every report matches its page.
 7. Screenshots into `docs/img/`, README results table, fresh-clone rebuild test (Phase 11).
 
 ### Open questions
