@@ -87,6 +87,14 @@ about $0.04 (plus under a cent for the stability check).
 - The one hike whose score is negative is Dec 16 2015 (-0.30), the first hike after seven
   years at zero: the statement stressed that policy stayed accommodative and that further
   increases would be gradual, a "dovish hike".
+- Spot check (gate H5), five statements read against their text and FRED's actual rate
+  change: Sep 17 2001 (-0.90, 50 bp cut), Jul 31 2019 (-0.60, 25 bp cut with a strong job
+  market), Mar 15 2020 (-0.95, emergency cut to zero) and Sep 20 2023 (+0.60, hold with
+  "additional policy firming" guidance) look right. Dec 16 2015 (-0.30) is probably the
+  wrong sign: the Fed raised rates and signaled more "gradual adjustments", which the
+  prompt says should count toward raising; a fair score is about +0.2 to +0.4. The prompt
+  was not changed to fix it: it was fixed before scoring, and tuning it on one result
+  would undo that.
 
 ## 3. Backtest (R3)
 

@@ -19,13 +19,16 @@ Running log: what is done, what is next, open questions. Newest first.
 - [x] Every statement from 2000 to today has a tone score with a reason; tone chart renders (R2)
 - [x] Backtest report shows n of at least 200 (224) and all metrics from 8.2 (R3)
 - [x] Taylor rule chart renders with the expected historical shape (R4)
-- [ ] A real alert email has been received (R5): waiting on gate H4. The alerts page lists
-      152 historical alerts.
+- [ ] A real alert email has been received (R5): Gmail accepted the test alert on
+      2026-12-07 (gate H4 credentials in `.env`); waiting for you to confirm it arrived.
+      The alerts page lists 152 historical alerts.
 - [x] Q1 to Q4 results on their pages and in `reports/`, computed as pre-registered
 - [x] CI green; coverage targets met
 - [x] No secrets in git history (gitleaks in CI)
 - [x] `docs/METHODOLOGY.md` explains every number in plain English
-- [ ] Gate H5: your 5-statement spot check
+- [x] Gate H5: 5-statement spot check done at your request against the statement text
+      and FRED's actual rate changes: 4 right, Dec 16 2015 probably the wrong sign (see
+      METHODOLOGY); scores accepted without changing the prompt
 
 ## 2026-12-07 (night): tone scored; Phases 3, 4, 7, 8, 9 run on real data
 
