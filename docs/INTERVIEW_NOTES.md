@@ -1,7 +1,7 @@
-# Interview notes (draft)
+# Interview notes
 
-Short answers to study (SPEC 16). Parts marked **[after live run]** need the real numbers,
-which do not exist yet; do not quote numbers until they are filled in.
+Short answers to study (SPEC 16). Numbers come from the live run on 2026-12-07 (FRED data
+through early Dec 2026, tone scored by Claude Haiku).
 
 ## 1. Why does the backtest use the next day instead of the same day, and what did each show?
 
@@ -12,8 +12,11 @@ therefore a measure of how the market *reacted* to the tone, not whether the ton
 is there still drift the next day that tone could have told you about? If markets are
 efficient, the answer should be close to no.
 
-**[after live run]** Same-day result: r = __, p = __. Next-day result: r = __, p = __,
-hit rate __%. One-sentence reading: ...
+**Result (224 meetings):** next day r = 0.043, p = 0.517, hit rate 51.6%; same day
+r = 0.049, p = 0.464. Neither window shows a link, so the honest reading is that the LLM's
+tone shift, on its own, did not explain the 2-year's move on either day. The likely reason
+is that markets react to the *surprise* in a statement relative to expectations, which a
+tone score does not measure. Tone did show up in the curve's shape (question 8).
 
 ## 2. What is look-ahead bias here and how did you limit it?
 
@@ -37,7 +40,8 @@ In 2022 core PCE inflation was around 5% and unemployment was below the natural 
 rule asked for something like 2 + 5 + 1.5 + 0.5, roughly 9%, while the Fed was only starting
 to raise from near zero. The Fed judged early inflation to be supply-driven and temporary,
 and it had promised to keep rates low, so it moved late; the gap shows how far behind the
-rule it was. **[after live run]** Peak gap: __ points in __.
+rule it was. **Peak gap:** March 2022, rule 10.08% vs actual 0.20%, a gap of 9.9 points;
+that was the month the Fed made its first hike.
 
 ## 4. Why does a 2s10s inversion matter to investors?
 
@@ -56,7 +60,10 @@ positive and cuts negative at least 90% of the time; (3) anchors: Dec 2008 must 
 dovish, Jun 2022 strongly hawkish, and a 2011-2015 hold with calendar guidance below zero.
 Plus a manual spot check of five statements. These show the scores are consistent and
 sensible, not that they are "true"; tone has no ground truth.
-**[after live run]** Stability __, agreement __%, anchors pass/fail.
+**Results:** stability 0.04 (target under 0.1); sign agreement 98.6% with the model's
+own hike/cut labels and 98.7% (74 of 75) with actual rate changes from FRED; all three
+anchors pass (Dec 2008 -0.95, Jun 2022 +0.85, Aug 2011 -0.80). One honest caveat: the model
+labeled Dec 2008 a "hold" although it was a cut; the score was right, the label wrong.
 
 ## 6. What is a Newey-West standard error, and why does this backtest need one?
 
@@ -67,7 +74,9 @@ results look more significant than they are. Newey-West keeps the same slope but
 standard error by adding the covariance between each error and the errors up to L meetings
 earlier, with weights that fade linearly (Bartlett kernel: weight 1 - l/(L+1)). We fixed
 L = floor(4 (n/100)^(2/9)), which is 4 for our sample size, before seeing any results.
-**[after live run]** Ordinary p = __ vs Newey-West p = __ for the next-day slope.
+**Result:** next-day slope 0.95 bps per unit of tone shift; ordinary p = 0.517 (in a
+one-variable regression this equals the Pearson p) vs Newey-West p = 0.554 (SE 1.61). So
+allowing for sticky tone barely changed anything here.
 
 ## 7. Why correct for multiple testing, and how does the Holm method work?
 
@@ -79,7 +88,8 @@ smallest by 8, the next by 7, and so on down to 1, and make the sequence never d
 p-value under 0.05 count. It is less strict than plain Bonferroni (multiplying everything
 by 8) but still controls the chance of any false positive. Hand example from the tests:
 p = (0.01, 0.04, 0.03) becomes (0.03, 0.06, 0.06).
-**[after live run]** Which tests survive Holm: __.
+**Result:** none of the 8 survives; the smallest raw p was 0.069 (2020-today, same day),
+which becomes 0.550 after Holm.
 
 ## 8. What do the first three principal components of the yield curve mean, and which one did Fed tone move?
 
@@ -92,7 +102,10 @@ fixed by rule so charts stay stable. The event tests ask whether a tone shift li
 each factor on the statement day and the next day, with Holm over those 6 tests. A check
 fits the loadings on 2000 to 2014 only and compares them with the full sample (cosine
 similarity), to show the factors are stable over time.
-**[after live run]** Explained variance __ / __ / __; the factor tone moved: __.
+**Result:** 77.5% / 12.9% / 5.3% (95.8% together); same shapes on 2000-2014 data
+(cosine 0.99 or more). Tone moved the **slope** on the statement day: r = -0.23, Holm p =
+0.003, so a more hawkish statement flattens the curve (short yields up relative to long
+ones), even though it did not move the 2-year alone.
 
 ## 9. Did the LLM beat simple word counting? How do you know?
 
@@ -104,8 +117,9 @@ label), and whether the LLM's tone shift correlates more with yield moves than t
 dictionary's. For that last one, the difference in correlations gets a 95% interval from
 2,000 paired bootstrap resamples; if it includes zero, the honest answer is the LLM did not
 beat the dictionary.
-**[after live run]** Coverage __%, Spearman __, sign agreement LLM __% vs dictionary __%,
-difference in r __ [__, __].
+**Result:** coverage 95.2%, Spearman 0.75; sign agreement LLM 98.7% vs dictionary 90.7%;
+difference in next-day r 0.031 [-0.110, 0.168]. So the LLM is better at reading what the
+Fed did, but not better at predicting yields: the interval includes zero.
 
 ## 10. How did the Fed's response change across chairs, and why is it hard to estimate near zero?
 
@@ -118,7 +132,10 @@ rate cannot fall further, so months below 0.25% are dropped; otherwise the regre
 think the Fed did not want to cut. That removes most of the Bernanke and Yellen years, so
 their samples are flagged "too few months to trust". Rolling 10-year windows show how the
 coefficients drift.
-**[after live run]** Full-sample beta __, gamma __, rho __; Greenspan vs Powell: __.
+**Result:** primary sample (210 months, near-zero months out) beta 2.02, gamma 1.08,
+rho 0.954. Greenspan beta 1.17 (72 months); Powell beta 2.99 (79 months, but SE 1.71, so
+uncertain). Bernanke's rho is above 1, so his long-run rule is undefined; Bernanke and
+Yellen are flagged as too few months.
 
 ## 11. What does "pre-registered" mean, and why does it matter here?
 

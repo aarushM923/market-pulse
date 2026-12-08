@@ -2,6 +2,34 @@
 
 Running log: what is done, what is next, open questions. Newest first.
 
+## 2026-12-07 (night): tone scored; Phases 3, 4, 7, 8, 9 run on real data
+
+- **Gate H3:** you approved about $0.08. Only the Anthropic key was set, so scoring used
+  Claude Haiku: 227 of 227 statements scored on the first pass, 0 failed, 263,376 input and
+  23,997 output tokens (about $0.04), plus 50 stability calls.
+- **Phase 3:** stability 0.04 (target under 0.1), sign agreement 98.6% of 74, all three
+  anchors pass; the anchor test fixture now holds the real recorded replies. Tone page
+  renders with every score. Waiting on gate H5 (your 5-statement spot check).
+- **Phase 4 accepted:** n = 224; next day r = 0.043 (p = 0.517), hit rate 51.6%; same day
+  r = 0.049 (p = 0.464). The page matches `reports/backtest.md` number for number. The
+  summary paragraph claimed a same-day effect that the data does not show; fixed (see
+  DECISIONS).
+- **Phase 7 accepted:** Newey-West, permutation, Holm and out-of-sample results on the page
+  and in the report; none of the 8 tests significant after Holm; out-of-sample R squared
+  -0.009.
+- **Phase 8 accepted:** all 6 event tests with Holm; slope on the statement day is the only
+  significant one (r = -0.23, Holm p = 0.003).
+- **Phase 9 accepted:** every statement has a word-count score (216 of 227 match a
+  phrase); all four comparisons in `reports/tone_baseline.md`; the LLM did not beat the
+  word count at predicting yields.
+- **Phase 11 (part):** screenshots of all six pages in `docs/img/`, README results table and
+  extension results, METHODOLOGY results, interview notes filled in with real numbers.
+
+### Still open
+- Gate H5: you read the 5 statements I listed and confirm the scores look right.
+- Gate H4: email credentials for the test alert (Phase 6).
+- Fresh-clone rebuild test (Phase 11).
+
 ## 2026-12-07 (later): real data loaded; Phases 1, 2, 5 and 10 accepted
 
 - **Gates:** FRED key is in `.env` and works (gate H1, FRED half). Docker Desktop was

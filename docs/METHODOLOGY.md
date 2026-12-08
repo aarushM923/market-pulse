@@ -72,8 +72,21 @@ in date order, scheduled or not.
   +0.5; at least one 2011-2015 hold with calendar guidance (Aug 9 2011, Jan 25 2012 or
   Sep 13 2012) below 0.
 
-**Results:** pending the live scoring run (gate H3). This section will record the model,
-the stability number, the agreement percentage and the anchor results.
+**Results (live run 2026-12-07, Claude Haiku `claude-haiku-5-5`, prompt v1):** all 227
+statements scored on the first pass, none failed; 263,376 input and 23,997 output tokens,
+about $0.04 (plus under a cent for the stability check).
+- Stability: mean absolute difference between runs **0.04** (target under 0.1), over 25
+  statements scored three times each.
+- Sign agreement with the model's own hike/cut labels: **98.6%** of 74. Against the actual
+  rate change from FRED (the word-count section below): 98.7% (74 of 75).
+- Anchors: all three pass. Dec 16 2008 scored -0.95, Jun 15 2022 +0.85, Aug 9 2011 -0.80.
+- Known label error: the model called Dec 16 2008 a "hold" although the Fed cut from 1% to
+  0-0.25% (the statement says it "decided ... to establish a target range"). The score is
+  right; the label is not. This is why the word-count section judges both scores against
+  rate changes from FRED, not against the model's labels.
+- The one hike whose score is negative is Dec 16 2015 (-0.30), the first hike after seven
+  years at zero: the statement stressed that policy stayed accommodative and that further
+  increases would be gradual, a "dovish hike".
 
 ## 3. Backtest (R3)
 
@@ -110,8 +123,18 @@ Metrics, fixed before any result was seen:
 The test suite checks the code on synthetic data with a known answer (true correlation
 0.707, true slope 1.0) and on pure noise (no false discovery).
 
-**Results:** pending tone scores. They will appear on the Backtest page and in
-`reports/backtest.md`, reported as they are, including a near-zero next-day correlation.
+**Results (2026-12-07):** n = 224 meetings (227 statements, minus the first, which has no
+previous tone, and the two Sunday releases).
+- Next day: Pearson r = 0.043 (p = 0.517), Spearman 0.040 (p = 0.547), hit rate 51.6%
+  (64 of 124, binomial p = 0.788), slope 0.95 bps per unit of tone shift, 95% interval
+  -2.61 to 3.77.
+- Same day: r = 0.049 (p = 0.464), hit rate 50.7% (71 of 140), slope 1.40 [-4.00, 6.51].
+- Subperiods: no p-value below 0.05; the closest is 2020-today same day (r = 0.245,
+  p = 0.069).
+- Reading: neither window shows a link. A change in the LLM's tone score does not line up
+  with the 2-year yield's move on the statement day or the day after. One likely reason is
+  that markets move on how a statement compares with what they expected, which a tone score
+  on its own does not measure.
 
 ### 3.1 Robustness tests (Q1, pre-registered 2026-12-05)
 
@@ -219,7 +242,10 @@ average), so it shows where each pattern has taken the curve. See DECISIONS for 
 passes and level sits inside the expected 70 to 85%. Loadings fitted on 2000-2014 alone
 match the full sample closely (cosine similarity: level 1.000, slope 0.993, curvature
 0.992; expected above 0.9), so the full-sample patterns are not driven by later data. The
-6 tone tests are pending tone scores.
+6 tone tests: only **slope on the statement day** survives the Holm correction (r = -0.231,
+Newey-West p = 0.003, Holm p = 0.003): a more hawkish statement goes with a flatter curve,
+short yields rising relative to long ones. Level and curvature show no link on either
+day; slope the next day is not significant after Holm (0.295).
 
 ## 7. Dictionary baseline for tone (Q3, pre-registered 2026-12-05)
 
@@ -240,6 +266,14 @@ between the two scores; how often each score's sign matches actual hikes and cut
 which tone shift correlates better with the 2-year yield, with a 95% interval for the
 difference from 2,000 paired bootstrap resamples. If that interval contains 0, the LLM did
 not beat word counting.
+
+**Results (2026-12-07):** 216 of 227 statements (95.2%) contain at least one listed
+phrase. Spearman correlation with the LLM score: 0.750 (p < 0.001). Sign agreement with the
+actual decision from FRED (41 hikes, 34 cuts): LLM 98.7% (74/75), word count 90.7% (68/75).
+Correlation of the tone shift with the 2-year move: next day LLM 0.043 vs word count 0.012,
+difference 0.031 with 95% interval -0.110 to 0.168; same day 0.049 vs 0.027, difference
+0.022 [-0.149, 0.187]. Both intervals contain 0, so **the LLM did not beat the word count**
+at predicting yields, though it classifies hikes and cuts better.
 
 ## 8. Estimated Taylor rule (Q4, pre-registered 2026-12-05)
 
