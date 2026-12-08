@@ -2,6 +2,16 @@
 
 Running log: what is done, what is next, open questions. Newest first.
 
+## 2026-12-07: interview notes for the extensions; still waiting on gates H1 and H2
+
+- Drafted answers 6 to 11 in `docs/INTERVIEW_NOTES.md` (Newey-West, Holm, curve PCA,
+  dictionary baseline, estimated Taylor rule, pre-registration). Every number that needs real
+  data is marked **[after live run]**; none is filled in.
+- Checked again: no `.env`, no Docker, and no Anthropic CLI login on this Mac, so Phase 1
+  cannot start. All code for Phases 0 to 10 is written, tested and green in CI.
+- Everything from here on needs real data: Phase 1 to 10 acceptance, screenshots, README
+  results, and the fresh-clone test (Phase 11).
+
 ## 2026-12-05 (later): code complete for Phases 7 to 10; waiting on gates H1 and H2
 
 ### Done
