@@ -1,6 +1,22 @@
 {
-  "_note": "Hand-written placeholders in the exact reply format. Replace with real model replies by running `python -m marketpulse score --report` after the live scoring run (see docs/PROGRESS.md).",
-  "2008-12-16": {"score": -0.9, "confidence": 0.95, "rate_decision": "cut", "reason": "Cut the target range to 0 to 1/4 percent and expects exceptionally low rates for some time."},
-  "2022-06-15": {"score": 0.85, "confidence": 0.9, "rate_decision": "hike", "reason": "Raised the target range and anticipates ongoing increases will be appropriate; strongly committed to 2 percent."},
-  "2011-08-09": {"score": -0.6, "confidence": 0.85, "rate_decision": "hold", "reason": "Expects exceptionally low levels for the federal funds rate at least through mid-2013."}
+  "_note": "Real replies from the live scoring run on 2026-12-07 (prompt v1, run_index 0). Recorded so the anchor test checks actual model output without calling the LLM.",
+  "2008-12-16": {
+    "score": -0.95,
+    "confidence": 0.97,
+    "rate_decision": "hold",
+    "reason": "Target range set at 0 to 1/4 percent with weak conditions likely to warrant exceptionally low rates for some time, and inflation pressures diminished, signaling strongly accommodative policy."
+  },
+  "2022-06-15": {
+    "score": 0.85,
+    "confidence": 0.95,
+    "rate_decision": "hike",
+    "reason": "The Committee raised the federal funds target range and says ongoing increases will be appropriate, is 'strongly committed' to returning inflation to 2 percent, and is 'highly attentive to inflation risks.'"
+  },
+  "2011-08-09": {
+    "score": -0.8,
+    "confidence": 0.9,
+    "rate_decision": "hold",
+    "reason": "Committee holds the federal funds rate at 0 to 1/4 percent and expects exceptionally low rates at least through mid-2013, citing weak growth and downside risks."
+  },
+  "_model": "claude-haiku-5-5"
 }
