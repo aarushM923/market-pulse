@@ -2,6 +2,31 @@
 
 Running log: what is done, what is next, open questions. Newest first.
 
+## 2026-12-07 (late): fresh-clone rebuild test passed
+
+- Cloned the repo from GitHub into a scratch folder, copied `.env`, ran `make setup` and
+  `make update` exactly as the README says, against a new empty database.
+- It rebuilt the same data: 101,320 FRED rows, 227 statements (all 249 Fed pages downloaded
+  again), 321 Taylor months, 152 alerts, beta 2.02, curve variance 95.8%. Tone scoring was
+  not rerun (it needs a new approval at gate H3, about $0.05); `make update` correctly
+  printed that step instead of spending.
+- 154 tests passed (1 skipped: the Postgres test, which runs in CI) and lint was clean in
+  the clone.
+
+### Final checklist (SPEC 15)
+- [x] Fresh clone plus README steps rebuild everything (scoring needs its own approval)
+- [x] Dashboard shows current FRED data (R1)
+- [x] Every statement from 2000 to today has a tone score with a reason; tone chart renders (R2)
+- [x] Backtest report shows n of at least 200 (224) and all metrics from 8.2 (R3)
+- [x] Taylor rule chart renders with the expected historical shape (R4)
+- [ ] A real alert email has been received (R5): waiting on gate H4. The alerts page lists
+      152 historical alerts.
+- [x] Q1 to Q4 results on their pages and in `reports/`, computed as pre-registered
+- [x] CI green; coverage targets met
+- [x] No secrets in git history (gitleaks in CI)
+- [x] `docs/METHODOLOGY.md` explains every number in plain English
+- [ ] Gate H5: your 5-statement spot check
+
 ## 2026-12-07 (night): tone scored; Phases 3, 4, 7, 8, 9 run on real data
 
 - **Gate H3:** you approved about $0.08. Only the Anthropic key was set, so scoring used
