@@ -156,10 +156,34 @@ def interpretation(metrics: dict[str, Any]) -> str:
         f"Across {nd['n']} meetings, the correlation between the change in Fed tone and the "
         f"2-year yield's move on the next trading day {verdict(nd)}. {holm_text} {hit_text} "
         f"For comparison, the correlation with the same-day reaction {verdict(sd)}. "
-        "Statements are released before the 2-year close, so the same-day move already "
-        "contains the market's reaction; a next-day correlation near zero means the market "
-        "prices the statement's tone on the day itself rather than drifting afterwards. "
-        "This is a research result, not a trading signal."
+        f"{_reading(nd, sd)} This is a research result, not a trading signal."
+    )
+
+
+def _significant(m: dict[str, Any]) -> bool:
+    return m.get("pearson_p") is not None and m["pearson_p"] < 0.05
+
+
+def _reading(nd: dict[str, Any], sd: dict[str, Any]) -> str:
+    """What the pair of results means together. Written for every case, so the report
+    never claims more than the numbers show."""
+    if _significant(nd):
+        return (
+            "A next-day link would mean yields keep adjusting after the statement day; with "
+            "many tests run, check the Holm-adjusted p-value before trusting it."
+        )
+    if _significant(sd):
+        return (
+            "Statements are released before the 2-year close, so the same-day move already "
+            "contains the market's reaction; a next-day correlation near zero with a "
+            "same-day link means the market prices the statement's tone on the day itself "
+            "rather than drifting afterwards."
+        )
+    return (
+        "Neither window shows a link: a change in the LLM's tone score does not line up with "
+        "the 2-year yield's move on the statement day or the day after. One likely reason is "
+        "that markets react to how a statement compares with what they already expected, "
+        "which a tone score on its own does not measure."
     )
 
 

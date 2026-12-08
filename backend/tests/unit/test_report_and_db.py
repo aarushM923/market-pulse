@@ -94,6 +94,32 @@ def test_interpretation_reports_null_result_honestly() -> None:
     text = report.interpretation(m)
     assert "not statistically distinguishable from zero" in text
     assert "same-day reaction is positive" in text
+    assert "prices the statement's tone on the day itself" in text
+
+
+def test_interpretation_when_neither_window_shows_a_link() -> None:
+    # Both correlations near zero: the report must not claim the market prices tone same day.
+    m = {
+        "next_day": {
+            "n": 224,
+            "pearson_r": 0.04,
+            "pearson_p": 0.52,
+            "hit_rate": 0.52,
+            "hit_rate_p": 0.79,
+        },
+        "same_day": {"n": 224, "pearson_r": 0.05, "pearson_p": 0.46},
+    }
+    text = report.interpretation(m)
+    assert "Neither window shows a link" in text
+    assert "on the day itself" not in text
+
+
+def test_interpretation_flags_a_next_day_link_for_caution() -> None:
+    m = {
+        "next_day": {"n": 224, "pearson_r": 0.3, "pearson_p": 0.001, "hit_rate": None},
+        "same_day": {"n": 224, "pearson_r": 0.05, "pearson_p": 0.46},
+    }
+    assert "check the Holm-adjusted p-value" in report.interpretation(m)
 
 
 def test_scatter_svg_handles_empty() -> None:
