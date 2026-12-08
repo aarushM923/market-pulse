@@ -13,15 +13,14 @@ Running log: what is done, what is next, open questions. Newest first.
 - 154 tests passed (1 skipped: the Postgres test, which runs in CI) and lint was clean in
   the clone.
 
-### Final checklist (SPEC 15)
+### Final checklist (SPEC 15): all items done
 - [x] Fresh clone plus README steps rebuild everything (scoring needs its own approval)
 - [x] Dashboard shows current FRED data (R1)
 - [x] Every statement from 2000 to today has a tone score with a reason; tone chart renders (R2)
 - [x] Backtest report shows n of at least 200 (224) and all metrics from 8.2 (R3)
 - [x] Taylor rule chart renders with the expected historical shape (R4)
-- [ ] A real alert email has been received (R5): Gmail accepted the test alert on
-      2026-12-07 (gate H4 credentials in `.env`); waiting for you to confirm it arrived.
-      The alerts page lists 152 historical alerts.
+- [x] A real alert email has been received (R5): the test alert sent through Gmail on
+      2026-12-07 arrived (gate H4). The alerts page lists 152 historical alerts.
 - [x] Q1 to Q4 results on their pages and in `reports/`, computed as pre-registered
 - [x] CI green; coverage targets met
 - [x] No secrets in git history (gitleaks in CI)
