@@ -13,11 +13,25 @@ tracking tool: it gives no buy or sell signals.
 
 ## Screenshots
 
-Screenshots of all six pages go in `docs/img/` after the first live data load.
+All six pages on real data (taken 2026-12-07).
 
-| Dashboard | Fed tone | Backtest | Taylor rule | Yield curve | Alerts |
-| --- | --- | --- | --- | --- | --- |
-| `docs/img/dashboard.png` | `docs/img/tone.png` | `docs/img/backtest.png` | `docs/img/taylor.png` | `docs/img/curve.png` | `docs/img/alerts.png` |
+**Dashboard**: rates, inflation, jobs and the 2s10s spread with alert days
+![Dashboard](docs/img/dashboard.png)
+
+**Fed tone**: every statement's LLM score, the word-count comparison and a searchable table
+![Fed tone](docs/img/tone.png)
+
+**Backtest**: does a tone shift predict the 2-year yield's next move?
+![Backtest](docs/img/backtest.png)
+
+**Taylor rule**: the 1993 rule, the estimated rule and the actual rate
+![Taylor rule](docs/img/taylor.png)
+
+**Yield curve**: level, slope and curvature, and which one Fed tone moves
+![Yield curve](docs/img/curve.png)
+
+**Alerts**: every day the 2s10s spread moved more than 10 bps or crossed zero
+![Alerts](docs/img/alerts.png)
 
 ## Setup on a Mac
 
@@ -147,23 +161,42 @@ flatter the results. Every one uses free FRED data and no LLM calls.
   estimates how strongly the Fed really responded to inflation and unemployment, without the
   near-zero years, for each chair, and in rolling 10-year windows.
 
-### Results so far on real data
+### Results of the quant extensions (pre-registered)
 
-- **Taylor rule:** below zero in 2009 (-2.67%) and spring 2020 (-7.85%); far above the
-  actual rate in 2021-2022 (10.40% vs 2.56% in Sep 2022).
+- **Robust statistics:** Newey-West and permutation p-values agree with the plain ones
+  (next day: 0.554 and 0.507). None of the 8 correlation tests is significant after the
+  Holm correction. Out of sample (fit 2000-2014, test 2015 on), R squared is -0.009 and the
+  hit rate 51.9%: tone did not beat guessing the average move.
 - **Yield-curve factors:** level, slope and curvature explain 77.5%, 12.9% and 5.3% of daily
-  curve moves (95.8% together), and the patterns are the same when fitted on 2000-2014 only.
-  The tone tests run after tone scoring.
+  curve moves (95.8% together), with the same shapes when fitted on 2000-2014 only. The one
+  significant link after Holm: a more hawkish statement **flattens the curve on the day**
+  (slope r = -0.23, Holm p = 0.003), even though it does not move the 2-year alone.
+- **Word-count baseline:** agrees with the LLM (rank correlation 0.75) and covers 95% of
+  statements. The LLM matches actual hikes and cuts more often (98.7% vs 90.7%), but neither
+  predicts the 2-year yield, so the LLM did not beat word counting on prediction.
 - **Estimated Taylor rule:** without the near-zero months the Fed's long-run response to
   inflation is 2.02 (above 1, the Taylor principle; the 1993 rule uses 1.5) and to the
   output gap 1.08, with heavy smoothing (rho 0.954). Bernanke and Yellen have too few
   months above zero to estimate reliably.
-- Robust backtest statistics and the word-count comparison run after tone scoring.
+- **Taylor rule (1993):** below zero in 2009 (-2.67%) and spring 2020 (-7.85%); far above the
+  actual rate in 2021-2022 (10.40% vs 2.56% in Sep 2022).
 
 ## Backtest results
 
-The results table and a short interpretation are written here after the first scoring run.
-The full report is generated at [reports/backtest.md](reports/backtest.md).
+Tone scores: Claude Haiku, all 227 statements from 2000-02-02 to 2026-10-28 (run-to-run
+difference 0.04; sign agreement with actual hikes and cuts 98.7%). n = 224 meetings.
+
+| Window | n | Pearson r | p | Spearman rho | p | Hit rate | Binomial p | Slope (bps per unit) | 95% CI |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Next day (primary) | 224 | 0.043 | 0.517 | 0.040 | 0.547 | 51.6% (64/124) | 0.788 | 0.95 | [-2.61, 3.77] |
+| Same day | 224 | 0.049 | 0.464 | 0.041 | 0.540 | 50.7% (71/140) | 0.933 | 1.40 | [-4.00, 6.51] |
+
+Shifts in the Fed's tone, as scored by the LLM, did not predict the 2-year yield's move on
+the next trading day, and did not line up with the same-day move either: both correlations
+are about 0.05 and the hit rate is a coin flip. The likely reason is that markets react to
+how a statement compares with what they expected, which a tone score alone does not capture;
+the one place tone does show up is in the shape of the curve (see above). Subperiods and
+every meeting are in [reports/backtest.md](reports/backtest.md).
 
 ## Limitations
 
