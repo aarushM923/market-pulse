@@ -2,6 +2,40 @@
 
 Running log: what is done, what is next, open questions. Newest first.
 
+## 2026-12-07 (later): real data loaded; Phases 1, 2, 5 and 10 accepted
+
+- **Gates:** FRED key is in `.env` and works (gate H1, FRED half). Docker Desktop was
+  installed but never opened; opened it, Postgres 16 runs in Docker (gate H2 done). The
+  `docker` command is not on PATH on this Mac, so the Makefile now also looks inside
+  Docker Desktop. Still missing: an LLM key (rest of H1).
+- **Phase 1 accepted:** 19 FRED series, 101,320 rows, first run 21 seconds. A second run
+  fetched only the last 60 days and the row count stayed 101,320 with 0 duplicate
+  (series, date) pairs; 3,012 holiday "." values are stored as empty. The dashboard shows
+  real data through the latest FRED dates (yields and fed funds 2026-12-04, 2s10s
+  2026-12-07, payrolls and unemployment 2026-11). CPI year-over-year ends 2026-09 because
+  FRED has no CPI for 2025-10 (not published during the shutdown).
+- **Phase 2 accepted:** 227 statements stored in Postgres, 2000-02-02 to 2026-10-28,
+  13 unscheduled, none empty; 0 new downloads (all from cache).
+- **Phase 5 accepted:** 321 months. The rule is below zero in 2009 (low -2.67%, Jan 2009)
+  and spring 2020 (-7.85%, Apr 2020) and far above the actual rate in 2021-2022 (10.40% vs
+  2.56% in Sep 2022), the shapes SPEC 8.3 asks for.
+- **Phase 6 partly:** 152 historical alert days backfilled and listed on the Alerts page and
+  as markers on the dashboard; none emailed (history). Waiting on gate H4 for the test email.
+- **Phase 8 partly:** 6,733 curve days; level 77.5%, slope 12.9%, curvature 5.3% (95.8%,
+  check passes); 2000-2014 cosine similarities 1.000, 0.993, 0.992. The 6 event tests wait
+  for tone scores.
+- **Phase 10 accepted:** primary-sample beta 2.02, gamma 1.08, rho 0.954; full, `ex_zlb`,
+  per-chair and 152 rolling estimates on the Taylor page and in `reports/taylor_estimate.md`.
+- Checked the Dashboard, Taylor rule, Yield curve and Alerts pages in a browser on the real
+  database.
+
+### Next
+1. LLM key in `.env` (OpenAI or Anthropic), then the dry-run estimate (gate H3), scoring,
+   stability check, spot check (gate H5).
+2. Then backtest (Phases 4 and 7), curve tone tests (Phase 8), word-count baseline (Phase 9).
+3. Email credentials (gate H4) and the test alert.
+4. Screenshots, README results, fresh-clone test (Phase 11).
+
 ## 2026-12-07: interview notes for the extensions; still waiting on gates H1 and H2
 
 - Drafted answers 6 to 11 in `docs/INTERVIEW_NOTES.md` (Newey-West, Holm, curve PCA,

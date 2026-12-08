@@ -147,6 +147,19 @@ flatter the results. Every one uses free FRED data and no LLM calls.
   estimates how strongly the Fed really responded to inflation and unemployment, without the
   near-zero years, for each chair, and in rolling 10-year windows.
 
+### Results so far on real data
+
+- **Taylor rule:** below zero in 2009 (-2.67%) and spring 2020 (-7.85%); far above the
+  actual rate in 2021-2022 (10.40% vs 2.56% in Sep 2022).
+- **Yield-curve factors:** level, slope and curvature explain 77.5%, 12.9% and 5.3% of daily
+  curve moves (95.8% together), and the patterns are the same when fitted on 2000-2014 only.
+  The tone tests run after tone scoring.
+- **Estimated Taylor rule:** without the near-zero months the Fed's long-run response to
+  inflation is 2.02 (above 1, the Taylor principle; the 1993 rule uses 1.5) and to the
+  output gap 1.08, with heavy smoothing (rho 0.954). Bernanke and Yellen have too few
+  months above zero to estimate reliably.
+- Robust backtest statistics and the word-count comparison run after tone scoring.
+
 ## Backtest results
 
 The results table and a short interpretation are written here after the first scoring run.

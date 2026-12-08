@@ -165,6 +165,13 @@ u* = 4.5 gives 2 + 5 + 1.5 + 1.0 = 9.5%.
 Expected shape to check once real data is loaded: far above the actual rate in 2021-2022
 (inflation high, unemployment low, rates near zero) and below zero in 2009 and spring 2020.
 
+**Results on real data (FRED, loaded 2026-12-07):** 321 months, Jan 2000 to Oct 2026. The
+rule went below zero in 2009 (lowest -2.67% in Jan 2009) and in spring 2020 (-7.85% in
+Apr 2020, when unemployment hit 14.8%), while the actual rate sat near 0.1%. In 2021-2022
+it was far above the actual rate: 9.17% vs 0.08% in Dec 2021 and 10.40% vs 2.56% in Sep 2022,
+with core PCE inflation above 5% and unemployment below its natural rate. Oct 2026: rule
+6.18%, actual 3.88%.
+
 ## 5. Curve alerts (R5)
 
 `backend/marketpulse/alerts/curve.py`. The 2s10s spread is T10Y2Y in basis points.
@@ -206,6 +213,13 @@ curve day: 6 tests, with Pearson r, a Newey-West slope test and a Holm correctio
 
 The history chart is the running total of each pattern's raw daily moves (score plus its
 average), so it shows where each pattern has taken the curve. See DECISIONS for why.
+
+**Results on real data:** 6,733 curve days (2000-01-04 to 2026-12-04). Level explains
+77.5% of daily movement, slope 12.9% and curvature 5.3%: 95.8% together, so the 90% check
+passes and level sits inside the expected 70 to 85%. Loadings fitted on 2000-2014 alone
+match the full sample closely (cosine similarity: level 1.000, slope 0.993, curvature
+0.992; expected above 0.9), so the full-sample patterns are not driven by later data. The
+6 tone tests are pending tone scores.
 
 ## 7. Dictionary baseline for tone (Q3, pre-registered 2026-12-05)
 
@@ -255,6 +269,15 @@ alpha and gamma. Example: rho = 0.8 and b_pi = 0.3 give beta = 1.5, the 1993 val
 
 The code is checked on 2,000 months of data generated with known values (rho 0.85,
 alpha 1, beta 1.5, gamma 0.5); it recovers each within 0.1.
+
+**Results on real data:** in the primary sample (210 months, near-zero months left out)
+rho = 0.954, beta = 2.02 (SE 0.54) and gamma = 1.08 (SE 0.46). Beta above 1 means the Fed
+raised real rates when inflation rose (the Taylor principle); it responded more strongly than
+the 1993 rule's 1.5 and 0.5. Rho is inside the expected 0.8 to 1. By chair: Greenspan
+beta 1.17 (72 months); Powell beta 2.99 (79 months, wide SE 1.71); Bernanke has rho 1.034,
+so his long-run rule is undefined, and both Bernanke (34 months) and Yellen (25 months) are
+too few months to trust, as expected because most of their terms were near zero. 152
+rolling 10-year windows were estimated. Full table: `reports/taylor_estimate.md`.
 
 ## 9. Limitations
 - **Look-ahead bias:** the LLM was trained on text written after most of these statements
