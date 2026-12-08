@@ -227,7 +227,7 @@ backend/marketpulse/
   api/               FastAPI app and one route file per page
 backend/tests/       unit, API and integration tests with saved fixtures
 frontend/app/        Next.js pages: /, /tone, /backtest, /taylor, /curve, /alerts
-docs/                PROGRESS, DECISIONS, METHODOLOGY, INTERVIEW_NOTES
+docs/                PROGRESS, DECISIONS, METHODOLOGY
 ops/                 launchd job
 ```
 

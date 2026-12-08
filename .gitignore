@@ -33,3 +33,6 @@ frontend/playwright-report/
 
 # Browser automation scratch files
 .playwright-mcp/
+
+# Personal interview prep: kept on this Mac only, never pushed
+docs/INTERVIEW_NOTES.md

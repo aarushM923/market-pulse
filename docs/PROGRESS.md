@@ -2,6 +2,11 @@
 
 Running log: what is done, what is next, open questions. Newest first.
 
+## 2026-12-08: interview notes kept off GitHub
+
+- `docs/INTERVIEW_NOTES.md` is no longer tracked: it stays on this Mac only and is listed in
+  `.gitignore`. Copies remain in earlier commits on GitHub.
+
 ## 2026-12-07 (late): fresh-clone rebuild test passed
 
 - Cloned the repo from GitHub into a scratch folder, copied `.env`, ran `make setup` and
