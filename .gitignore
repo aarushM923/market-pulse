@@ -30,3 +30,6 @@ frontend/playwright-report/
 
 # Design-check plugin cache
 .impeccable/hook.cache.json
+
+# Browser automation scratch files
+.playwright-mcp/
