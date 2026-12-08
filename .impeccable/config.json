@@ -1,0 +1,55 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "data/cache/fomc/**"
+    ],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "backend/tests/fixtures/fomc/calendar_2008.htm"
+        ],
+        "createdAt": "2026-12-01T21:23:55.384Z",
+        "reason": "Claude decided: verbatim federalreserve.gov page saved as a parser test fixture; not app UI and must stay byte-identical"
+      },
+      {
+        "rule": "skipped-heading",
+        "value": "*",
+        "files": [
+          "backend/tests/fixtures/fomc/calendar_2008.htm"
+        ],
+        "createdAt": "2026-12-01T21:23:55.397Z",
+        "reason": "Claude decided: verbatim federalreserve.gov page saved as a parser test fixture; not app UI and must stay byte-identical"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "backend/tests/fixtures/fomc/era4_2020-03-23_notation.htm"
+        ],
+        "createdAt": "2026-12-01T21:23:55.411Z",
+        "reason": "Claude decided: verbatim federalreserve.gov page saved as a parser test fixture; not app UI and must stay byte-identical"
+      },
+      {
+        "rule": "skipped-heading",
+        "value": "*",
+        "files": [
+          "backend/tests/fixtures/fomc/era4_2020-03-23_notation.htm"
+        ],
+        "createdAt": "2026-12-01T21:23:55.421Z",
+        "reason": "Claude decided: verbatim federalreserve.gov page saved as a parser test fixture; not app UI and must stay byte-identical"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "backend/tests/fixtures/fomc/era4_2022-06-15.htm"
+        ],
+        "createdAt": "2026-12-01T21:23:55.431Z",
+        "reason": "Claude decided: verbatim federalreserve.gov page saved as a parser test fixture; not app UI and must stay byte-identical"
+      }
+    ]
+  }
+}

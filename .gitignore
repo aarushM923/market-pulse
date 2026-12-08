@@ -27,3 +27,6 @@ frontend/playwright-report/
 
 # OS
 .DS_Store
+
+# Design-check plugin cache
+.impeccable/hook.cache.json
