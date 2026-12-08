@@ -3,6 +3,9 @@
 
 PY := backend/.venv/bin/python
 BIN := backend/.venv/bin
+# Docker's folder of commands: Docker Desktop does not always add it to PATH on a fresh install.
+DOCKER_BIN := /Applications/Docker.app/Contents/Resources/bin
+export PATH := $(PATH):$(DOCKER_BIN)
 
 .PHONY: setup db migrate dev api web update test lint fmt build-web
 
