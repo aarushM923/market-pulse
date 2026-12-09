@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Is the Fed's tone already in the price?</title>
+<style>
+  @page {
+    size: Letter;
+    margin: 0.7in 0.8in 0.65in 0.8in;
+    @bottom-center { content: counter(page); font-family: Charter, Georgia, serif; font-size: 8.5pt; color: #6b7078; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: Charter, "Iowan Old Style", Georgia, serif;
+    font-size: 10pt;
+    line-height: 1.38;
+    color: #1b1b1b;
+    hyphens: auto;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+  }
+  p { margin: 0 0 0.62em; text-align: justify; }
+  h1 { font-size: 19pt; line-height: 1.15; margin: 0 0 3pt; font-weight: 700; letter-spacing: -0.01em; }
+  .subtitle { font-size: 11.5pt; font-style: italic; color: #3a3f47; margin: 0 0 9pt; }
+  .byline { font-size: 9pt; color: #4b5059; margin-bottom: 14pt; padding-bottom: 9pt; border-bottom: 0.6pt solid #b8bcc3; }
+  .byline a { color: #1d3557; text-decoration: none; }
+  h2 {
+    font-size: 10pt; font-weight: 700; margin: 11pt 0 3pt;
+    font-variant-caps: all-small-caps; letter-spacing: 0.06em; color: #1d3557;
+    break-after: avoid;
+  }
+  h2 .n { color: #6b7078; margin-right: 6pt; font-variant-caps: normal; }
+  .summary {
+    background: #f4f5f7; border-left: 2.4pt solid #1d3557;
+    padding: 8pt 11pt 3pt; margin: 0 0 6pt; font-size: 9.9pt;
+  }
+  .summary .label { font-variant-caps: all-small-caps; letter-spacing: 0.06em; font-weight: 700; color: #1d3557; margin-right: 4pt; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.7pt; margin: 4pt 0 2pt; font-variant-numeric: tabular-nums lining-nums; }
+  th, td { padding: 2.6pt 5pt; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-weight: 700; border-top: 1pt solid #1b1b1b; border-bottom: 0.6pt solid #1b1b1b; vertical-align: bottom; line-height: 1.2; }
+  tbody tr:last-child td { border-bottom: 1pt solid #1b1b1b; }
+  tr.sig td { background: #f6ece6; }
+  .tablewrap { margin: 9pt 0 10pt; break-inside: avoid; }
+  .caption { font-size: 8.6pt; line-height: 1.35; color: #3a3f47; margin-top: 4pt; text-align: left; }
+  .caption b { color: #1b1b1b; }
+  figure { margin: 8pt 0 8pt; break-inside: avoid; }
+  figure svg { width: 100%; height: auto; display: block; }
+  ol, ul { margin: 0 0 0.62em; padding-left: 1.3em; }
+  li { margin-bottom: 0.3em; text-align: justify; }
+  .eq { text-align: center; margin: 5pt 0 7pt; font-style: italic; }
+  .small { font-size: 8.8pt; }
+  .refs p { font-size: 8.7pt; text-indent: -1.4em; padding-left: 1.4em; text-align: left; margin-bottom: 0.3em; }
+  .repro { border-top: 0.6pt solid #b8bcc3; margin-top: 8pt; padding-top: 5pt; font-size: 8.7pt; color: #3a3f47; }
+  .repro code { font-family: Menlo, monospace; font-size: 7.9pt; color: #1b1b1b; }
+  code { hyphens: none; white-space: nowrap; }
+  .pair { display: flex; gap: 16pt; align-items: flex-start; margin: 8pt 0 6pt; break-inside: avoid; }
+  .pair figure { flex: 0 0 55%; margin: 0; }
+  .pair .tablewrap { flex: 1; margin: 2pt 0 0; }
+  .pair .caption code { white-space: normal; }
+  a { color: #1d3557; }
+  .keep { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Is the Fed's tone already in the price?</h1>
+<div class="subtitle">An event study of 224 FOMC statements, 2000 to 2026</div>
+<div class="byline">Aarush Maheshwari, Columbia University &nbsp;·&nbsp; December 2026 &nbsp;·&nbsp; Code and full results: <a href="https://github.com/aarushM923/market-pulse">github.com/aarushM923/market-pulse</a></div>
+
+<div class="summary">
+<p><span class="label">Summary.</span>I scored the tone of every FOMC statement since 2000 on a scale from −1 (leaning toward cuts) to +1 (leaning toward hikes) and tested whether a change in tone from one statement to the next predicts the 2-year Treasury yield's move on the following day. Every test, sample and threshold was written down before any real data was run. Across 224 meetings the answer is no. The correlation is 0.04 (p = 0.52), the sign of the move is called correctly 52% of the time, and a model fit on 2000-2014 does slightly worse on 2015-2026 than guessing the average move. Tone does show up in the shape of the curve: on the day of a more hawkish statement the curve flattens (r = −0.23, p = 0.003 after correcting for six tests), and by the next day that link is no longer significant. My reading is that the market prices the statement on the day it is released, and that a tone score fails as a predictor because it measures what the Fed said, while prices move on how that differs from what was expected.</p>
+</div>
+
+<h2><span class="n">1</span>Why this is a pricing question</h2>
+<p>An FOMC statement is a scheduled public event with a known release time, and before it comes out the market already has a forecast in place, in yields and in futures prices. If a signal anyone can compute from the public text predicted the next day's move, the price would not be taking in the statement on the day. Prediction markets on the Fed face the same question: after a statement, contracts on the next meeting's decision reprice, and what matters is whether they finish repricing on the day or leave something behind. I wanted to know whether a language model's reading of the statement leaves anything behind in Treasury yields.</p>
+
+<h2><span class="n">2</span>Data</h2>
+<p><b>Statements.</b> 227 FOMC statements from February 2, 2000 to October 28, 2026, including emergency releases such as September 17, 2001 and March 15, 2020. Links are taken from the Fed's yearly calendar pages, because the URL format changed three times over the period, and each page is cut down to the statement itself (no voting list or implementation note). A validation step requires eight scheduled statements in every full year (seven in 2020), no duplicate dates and no empty text.</p>
+<p><b>Yields.</b> Daily closes of the 2-year constant-maturity Treasury yield (FRED series DGS2) and, for section 6, nine maturities from 3 months to 20 years. The event day <i>t</i> is the release date. Statements are released in the afternoon, before the close, so the close on <i>t</i> already contains the reaction. The <i>same-day move</i> is the close on <i>t</i> minus the close on the previous trading day, and the <i>next-day move</i> is the close on the next trading day minus the close on <i>t</i>, both in basis points. Trading days come from the yield series itself, so holidays are skipped. Two statements released on a Sunday have no close and are dropped, as is the first statement, which has no previous tone to compare with, leaving 224 meetings.</p>
+
+<h2><span class="n">3</span>Measuring tone, and checking the measure</h2>
+<p>A language model (Claude Haiku) reads each statement and returns a score from −1 to +1 with a one-sentence reason. The model is not given the date. The prompt was fixed and versioned before scoring, and scoring all 227 statements cost about four cents. Before running any backtest I checked whether the scores could be trusted:</p>
+<ul>
+<li><b>Stability.</b> 25 randomly chosen statements scored three times each differ by 0.04 on average (target: under 0.1).</li>
+<li><b>Agreement with actual decisions.</b> FRED's target rate changed at 75 of the meetings (41 hikes, 34 cuts). The score has the right sign at 74 of them (98.7%). The miss is December 16, 2015, the first hike after seven years at zero, which the model scored −0.30 because the statement stressed that policy would stay accommodative. I think a fair score is +0.2 to +0.4, but I left it: retuning the prompt on one known answer would defeat the point of fixing it in advance.</li>
+<li><b>A simpler baseline.</b> A fixed list of hawkish and dovish phrases gives a second score. It agrees with the model (rank correlation 0.75) but gets the sign of the decision right less often (90.7%).</li>
+</ul>
+<p>So the measure is consistent and tracks what the Fed did. The backtest asks a different question: whether it carries information the market has not already priced.</p>
+
+<h2><span class="n">4</span>Design, fixed in advance</h2>
+<p>Everything in this section was written into the project's spec on December 5, 2026, before tone scoring or the backtest had run on real data. The signal is the tone shift Δ<sub><i>k</i></sub> = tone<sub><i>k</i></sub> − tone<sub><i>k</i>−1</sub>, where <i>k</i>−1 is the previous statement, scheduled or not. For the next-day move (the primary test) and the same-day move (a comparison) I report the Pearson and Spearman correlations with Δ, the hit rate (the share of meetings where Δ and the move have the same sign, tested against 50% with a binomial test, leaving out meetings where either is zero), and the OLS slope with a 2,000-draw bootstrap interval. The same numbers are computed for 2000-2008, 2009-2019 and 2020-2026. Four further checks were also fixed in advance:</p>
+<ol>
+<li><b>Newey-West standard errors</b> (Bartlett kernel, 4 lags), because tone is sticky from one meeting to the next and ordinary standard errors would be too small.</li>
+<li><b>A permutation test</b> with 10,000 shuffles of Δ, which makes no assumption about the distribution of yield moves.</li>
+<li><b>A Holm correction</b> across the eight correlation tests (two windows by four samples), so that one of eight looking significant by luck is not reported as a finding.</li>
+<li><b>An out-of-sample test.</b> Fit the intercept and slope on 2000-2014, then predict 2015-2026 with those numbers held fixed, scored by out-of-sample R² against always guessing the training-period average move.</li>
+</ol>
+
+<h2><span class="n">5</span>Result: no predictive link</h2>
+<div class="tablewrap">
+<table>
+<thead><tr>
+<th>Window</th><th>n</th><th>Pearson r<br>[95% CI]</th><th>p</th><th>Spearman ρ</th><th>Hit rate</th><th>Slope, bp per unit<br>[95% bootstrap CI]</th><th>Newey-West<br>p</th><th>Permutation<br>p</th>
+</tr></thead>
+<tbody>
+<tr><td>Next day (primary)</td><td>224</td><td>0.043 [−0.088, 0.174]</td><td>0.517</td><td>0.040</td><td>51.6% (64/124)</td><td>0.95 [−2.61, 3.77]</td><td>0.554</td><td>0.507</td></tr>
+<tr><td>Same day</td><td>224</td><td>0.049 [−0.082, 0.179]</td><td>0.464</td><td>0.041</td><td>50.7% (71/140)</td><td>1.40 [−4.00, 6.51]</td><td>0.527</td><td>0.462</td></tr>
+</tbody>
+</table>
+<div class="caption"><b>Table 1.</b> Tone shift against the 2-year yield's move. The hit rate counts only meetings where both the tone shift and the move are nonzero: the score was unchanged at 73 meetings, mostly in the zero-rate years when statements barely changed. The confidence interval for r uses the Fisher transformation and was added for this note; everything else is as reported in <code>reports/backtest.md</code>.</div>
+</div>
+
+<p>Neither window shows a link, and the robust p-values agree with the plain ones. Out of sample, the model fit on 127 meetings up to 2014 gives R² = −0.009 on the 97 meetings after it, so it predicts slightly worse than the training average, with a hit rate of 51.9% (41 of 79, p = 0.82). No subperiod test survives the Holm correction. The strongest is the same-day move since 2020 (r = 0.245, p = 0.069, Holm-adjusted 0.55).</p>
+
+<figure>
+{{FIGURE_SCATTER}}
+<div class="caption"><b>Figure 1.</b> Tone shift against the 2-year yield's move for all 224 meetings, with the OLS fit. The dark column at zero is the 73 meetings where the score did not change.</div>
+</figure>
+
+<p>With 224 events, the 95% interval on the next-day correlation runs from −0.09 to 0.17, and the test had 80% power to detect a correlation of about 0.19, so a moderate effect is unlikely but a small one, around 0.1, could exist without this sample being able to tell. In economic terms the estimate is tiny either way. A typical tone shift (one standard deviation, 0.27) times the slope (0.95 bp per unit) is about a quarter of a basis point, against next-day moves with a standard deviation of 5.9 bp.</p>
+
+<h2><span class="n">6</span>Where tone does show up: the shape of the curve</h2>
+<p>The 2-year on its own may be the wrong place to look, since a statement can change expectations for the coming months differently from expectations further out. I ran a principal component analysis on daily changes in nine yields, from 3 months to 20 years, over the 6,733 days since 2000 on which all nine are available. The first three components are the usual level, slope and curvature and together explain 95.8% of daily variance (Figure 2). Their shapes barely change when they are fit on 2000-2014 alone (cosine similarity of 0.99 or more for each).</p>
+
+<div class="pair">
+<figure>
+{{FIGURE_LOADINGS}}
+<div class="caption"><b>Figure 2.</b> Loadings of the first three principal components of daily yield changes, 2000-2026, with the share of variance each explains. The shaded band is the 2-year, close to where the slope factor changes sign.</div>
+</figure>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Factor</th><th>Window</th><th>r</th><th>Newey-West<br>p</th><th>Holm<br>p</th></tr></thead>
+<tbody>
+<tr><td>Level</td><td>Same day</td><td>0.036</td><td>0.623</td><td>0.797</td></tr>
+<tr><td>Level</td><td>Next day</td><td>0.057</td><td>0.375</td><td>0.797</td></tr>
+<tr class="sig"><td>Slope</td><td>Same day</td><td>−0.231</td><td>0.003</td><td>0.003</td></tr>
+<tr><td>Slope</td><td>Next day</td><td>−0.120</td><td>0.030</td><td>0.295</td></tr>
+<tr><td>Curvature</td><td>Same day</td><td>−0.077</td><td>0.324</td><td>0.751</td></tr>
+<tr><td>Curvature</td><td>Next day</td><td>−0.126</td><td>0.138</td><td>0.295</td></tr>
+</tbody>
+</table>
+<div class="caption"><b>Table 2.</b> Tone shift against each factor's daily score, n = 224. The Holm correction is over these six tests, also fixed in advance. From <code>reports/curve_pca.md</code>.</div>
+</div>
+</div>
+
+<p>One link survives the correction: a more hawkish tone shift goes with a flatter curve on the day of the statement (r = −0.23, Holm-adjusted p = 0.003). The short end rises relative to the long end, which fits the usual reading that a hawkish statement raises the expected path of short rates more than it raises yields further out. The 2-year sits near the pivot of the slope factor (loading −0.19), which helps explain why it shows so little on its own. By the next day the link is weaker and no longer significant (Holm-adjusted p = 0.30). Together with section 5, this says the market uses the statement's tone on the day of the release, which leaves no lag to trade on with daily data.</p>
+
+<h2><span class="n">7</span>What I would do next</h2>
+<p>The missing piece is expectations. A tone score measures what the Fed said, but prices move on the gap between that and what the market expected. The standard way to measure the surprise in the rate decision uses fed funds futures (Kuttner, 2001), and Gürkaynak, Sack and Swanson (2005) show that statements move longer yields through a separate surprise about the future path of rates. This project used only free FRED data, which has no futures prices, so it could not measure expectations directly. With that data, the next two steps would be:</p>
+<ol>
+<li><b>A tone surprise.</b> Predict each statement's tone from what was known before the meeting (the previous tone, recent data and market-implied odds of a move), and test the residual, the part of the tone the market could not have anticipated, against the same-day curve moves.</li>
+<li><b>Prediction market prices as the prior.</b> Kalshi and Polymarket list contracts on each FOMC decision, so their prices give a direct market probability for each outcome before the release. With those I would first check calibration (do contracts priced near 70 cents resolve yes about 70% of the time across meetings), and then test whether the tone surprise moves the contracts on the next meeting after a statement, and how long they take to settle. That asks of a market built to price the event directly the same question this note asked of Treasury yields.</li>
+</ol>
+
+<h2><span class="n">8</span>Limitations</h2>
+<ul>
+<li><b>Look-ahead.</b> The model may know from its training data what happened after older statements. Withholding the date reduces this but cannot remove it. This bias would work in favor of finding a predictive link, and none was found.</li>
+<li><b>Daily closes.</b> Moves within the day are invisible, and the same-day window also contains any other news released that day.</li>
+<li><b>One model's reading.</b> The checks in section 3 show the score is consistent and follows the decisions, not that it is the right measure of tone.</li>
+<li><b>Sample size.</b> With 224 events, a small effect (a correlation of about 0.1) cannot be ruled out.</li>
+</ul>
+
+<div class="refs keep">
+<h2>References</h2>
+<p>Gürkaynak, R. S., Sack, B. and Swanson, E. T. (2005). Do actions speak louder than words? The response of asset prices to monetary policy actions and statements. <i>International Journal of Central Banking</i>, 1(1), 55-93.</p>
+<p>Kuttner, K. N. (2001). Monetary policy surprises and interest rates: Evidence from the Fed funds futures market. <i>Journal of Monetary Economics</i>, 47(3), 523-544.</p>
+</div>
+
+<div class="repro keep">
+This is the research half of Market Pulse, a tool I built that also tracks FRED data and the Taylor rule. The pre-registered spec is <code>SPEC.md</code> (sections 2.1 and 8), every meeting's numbers are in <code>reports/backtest.md</code>, and each statistic is unit tested against a hand-checked value.
+</div>
+
+</body>
+</html>

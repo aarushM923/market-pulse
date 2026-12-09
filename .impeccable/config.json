@@ -49,6 +49,15 @@
         ],
         "createdAt": "2026-12-01T21:23:55.431Z",
         "reason": "Claude decided: verbatim federalreserve.gov page saved as a parser test fixture; not app UI and must stay byte-identical"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "docs/research_note/note.html"
+        ],
+        "createdAt": "2026-12-09T04:21:44.074Z",
+        "reason": "Claude: print-only Letter PDF; 8.6-10.2pt is standard print size for a research note's tables, captions and references, not screen body text"
       }
     ]
   }
