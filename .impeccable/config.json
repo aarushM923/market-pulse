@@ -58,6 +58,24 @@
         ],
         "createdAt": "2026-12-09T04:21:44.074Z",
         "reason": "Claude: print-only Letter PDF; 8.6-10.2pt is standard print size for a research note's tables, captions and references, not screen body text"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "docs/research_note/note.html"
+        ],
+        "createdAt": "2026-12-09T04:25:34.183Z",
+        "reason": "Claude: flagged lines are short all-small-caps section headings (0.06em), the label case the rule itself allows"
+      },
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "docs/research_note/note.html"
+        ],
+        "createdAt": "2026-12-09T04:25:34.193Z",
+        "reason": "Claude: flagged line is the one-line title/subtitle of a print PDF; body text is 1.38"
       }
     ]
   }
